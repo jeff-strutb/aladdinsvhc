@@ -2916,6 +2916,14 @@ static const HandMargin hand_margins[] = {
        and of the blocks from column -1 that hold none it meets itself with the least change across the join (the summed pixel difference
        of the two edge columns, 4444; 9887 for -1 to 12; the level's own joins 2160). The water below is the entry above. */
     { 0x05, 0, 0, 0, 0, 9, 16, 25, 16, 17, 1 },
+    /* level $04 (2-1): its gold room (column 176 on, rows 32 to 63) has empty places to its left (columns 0 to 175), which the camera stops at;
+       the quilt laid the room's first two columns (177, 176) beside it, then columns 183 to 181, whose overhang ends higher and whose gold
+       pile differs: the overhang's edge and the gold were cut straight 32 px from the room (Jeff's picture, 2026-11-29). The room's own first two
+       columns go round (177, 176, 177, ...): their overhang comes down to the gold, as it does at the room's edge, and the pile goes on. Not the
+       room's columns 178 to 182 (tried: their overhang ends higher than at the edge, a straight drop at the room, and a sawtooth repeated
+       wider); not a rule for every side (a strip kept farther from its source than it is wide mended this side and made $0C's end and $02's
+       ruin worse) */
+    { 0x04, 0, 0, 177, -1, 2, 32, 63, 176, 0, 0 },
 };
 
 static void hand_margin(unsigned level, int layer)
