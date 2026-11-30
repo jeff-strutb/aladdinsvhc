@@ -51,6 +51,9 @@ Aladdin Builder makes a native build of **Aladdin** (Super Nintendo, 1993) from 
 
 The game's data is copyrighted, so the builder does not include it: you provide your ROM, the builder checks it by MD5, takes the data the game reads from it (the ROM's code is not used: the C stands for it), has the game make its level select's pictures from that data, and produces a game that runs on its own. The ROM is not needed once the build is done.
 
+### New in 1.03
+- **Widescreen**: at the left edge of level 2-1's gold room, the cave overhang and the gold piles now carry on into the wide view instead of being cut off in straight lines.
+
 ### New in 1.02
 - **No slow motion after the ending**: a new game started after the credits runs at full speed.
 - **Widescreen**: a level ends wherever Aladdin lands past its exit, not only on the exit's spot; he can walk into the level's art left of its start; the snake fight's floor holds him where it is drawn, past Jafar too; level 5's cave and water reach the view's edge; still screens such as the ending's spin fill 16:9 and 16:10 screens with no bars at the sides.
