@@ -23,6 +23,7 @@
 #include "video/level_picture.h"
 #include "video/video.h"
 #include "video/video_internal.h"
+#include "video/view.h"
 
 #define TRANSPARENT_MAGENTA 0xFF00FFu
 #define EMPTY_GREY 0x404040u
@@ -223,7 +224,7 @@ int LevelPicture(unsigned level, uint32_t *rgb)
         back = PicNew(PIC_SCREEN, PIC_WINDOW_H);
     both = PicCompose(&field, &back, 0, 0);
     /* centred on where the player stands, kept inside the window */
-    px = (int)((g.actors[0].x >> 8) & 0xFFFF) - (int)ld.field_x;
+    px = (int)view_pos((uint16_t)(g.actors[0].x >> 8)) - (int)ld.field_x;
     py = (int)((g.actors[0].y >> 8) & 0xFFFF) - (int)ld.field_y;
     cx = px - LEVEL_PICTURE_W / 2;
     cy = py - LEVEL_PICTURE_H / 2;

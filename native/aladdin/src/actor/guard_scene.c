@@ -17,6 +17,7 @@
 
 #include "actor/guard.h"
 #include "actor/kinds_d.h"
+#include "video/view.h"
 
 #define COUNT G_LANDING         /* +$42: frames left of a run or a walk */
 #define LEAPS G_SHOWN           /* +$49: counted up as the running figure rears to leap */
@@ -83,7 +84,7 @@ static void walk_step(Actor *a)
 /* the scene's wait test (A5:E957 GuardSceneAhead): the lift's rider kind $2C, or Aladdin more than $90 ahead of it */
 static bool scene_ahead(const Actor *a)
 {
-    return g.rider_kind == 0x2C || (uint16_t)(pixels(a->x) + 0x90) < pixels(g.actors[0].x);
+    return g.rider_kind == 0x2C || view_add(pixels(a->x), 0x90) < view_pos(pixels(g.actors[0].x));
 }
 
 /* one frame of a fall of the walk out: rises or falls, true once it is no longer rising and is out of the ground */
@@ -234,7 +235,7 @@ int GuardScene(Actor *a)
             return 1;
         }
         ActorAnimByTile(a, p.behaviour);
-        if ((uint16_t)(pixels(g.actors[0].x) + 0xC0) < pixels(a->x)) {
+        if (view_add(pixels(g.actors[0].x), 0xC0) < view_pos(pixels(a->x))) {
             ActorPlaceAtSpot(a, 0x1C);
             AnimStart(a, 0);
             a->facing = a->flip = 1;
@@ -248,7 +249,7 @@ int GuardScene(Actor *a)
             return 1;
         return run_begin(a);
     case G_SR_PLAYER:
-        if ((pixels(g.actors[0].x) >> 8) < 0x0B)
+        if (view_pos(pixels(g.actors[0].x)) < 0x0B00)
             return 1;
         a->resume = G_SR_BACK;
         return 0x10;
@@ -286,7 +287,7 @@ int GuardScene(Actor *a)
             a->accel_y = 0x18;
         return 1;
     case G_SR_PASS:
-        if ((uint16_t)(pixels(a->x) + 0x20) >= pixels(g.actors[0].x))
+        if (view_add(pixels(a->x), 0x20) >= view_pos(pixels(g.actors[0].x)))
             return 1;
         AnimStart(a, 0x0C);
         a->accel_y = 0x38;
@@ -422,7 +423,7 @@ int GuardScene(Actor *a)
         return walk_foot(a, 2, 0x12, G_WO_PLAYER);
     case G_WO_PLAYER:
         walk_step(a);
-        if ((uint16_t)(pixels(g.actors[0].x) + 0x18) >= pixels(a->x))
+        if (view_add(pixels(g.actors[0].x), 0x18) >= view_pos(pixels(a->x)))
             return 1;
         g.scene_cue++;
         AnimStart(a, 4);

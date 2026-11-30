@@ -15,6 +15,7 @@
 #include "player/player.h"
 #include "video/level_maps.h"
 #include "video/video.h"
+#include "video/view.h"
 
 #define SCROLL_TO ARENA11_X     /* the view's x the scroll ends at ($0200, video.h) */
 #define K81_X 0x01E0            /* Aladdin's x from which the scene begins */
@@ -129,7 +130,7 @@ static int wait_ground(Actor *a)
 {
     uint16_t low;
 
-    if (!PlayerOnFirmGround() || pixels(g.actors[0].x) < K81_X)
+    if (!PlayerOnFirmGround() || view_pos(pixels(g.actors[0].x)) < K81_X)
         return 1;
     g.play_starts++;
     SoundQueueF6With1();

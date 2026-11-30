@@ -12,6 +12,7 @@
 #include "video/video.h"
 #include "video/video_internal.h"
 #include "system/runahead.h"
+#include "video/view.h"
 
 enum { WINDOW_X_BIAS = 0, WINDOW_X_WIDTH = 2, WINDOW_Y_BIAS = 4, WINDOW_Y_HEIGHT = 6, WINDOW_POINT_Y = 8 };
 
@@ -169,7 +170,7 @@ void ScrollUpdate(void)
             PlayerViewReach(&left, &right);
             most = (uint16_t)(pixels(l->scroll_x) + 0x00F0 + right);
 
-            if (most < pixels(p->x))
+            if (view_pos(most) < view_pos(pixels(p->x)))
                 p->x = with_pixels(p->x, most);
         }
         tail();

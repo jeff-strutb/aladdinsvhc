@@ -12,6 +12,7 @@
 #include "player/player.h"
 #include "system/state.h"
 #include "system/task.h"
+#include "video/view.h"
 
 #define ENTRY_X 0x0E20          /* where he must be, with the view's y under 256 */
 #define SCENE_PLAYER_BYTE 0x0A
@@ -104,7 +105,7 @@ TaskRun Level05EndScene(Task *t)
         *at = E_WAIT_ENTRY;
         return task_wait(t, 1);
     case E_WAIT_ENTRY:
-        if ((g.layers[0].scroll_y >> 16) & 0xFF || (uint16_t)(player->x >> 8) < ENTRY_X || !g.health)
+        if ((g.layers[0].scroll_y >> 16) & 0xFF || view_pos((uint16_t)(player->x >> 8)) < ENTRY_X || !g.health)
             return task_wait(t, 1);
         g.play_starts++;
         player->resume = PLAYER_AT_START;

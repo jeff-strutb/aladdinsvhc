@@ -7,6 +7,7 @@
 #include "level/level.h"
 #include "player/player.h"
 #include "system/state.h"
+#include "video/view.h"
 
 #define LIMIT_FIRST 0x0900      /* the view's x limit (g.scroll_x_max) as the scene starts */
 #define TOP_STOP 0x18           /* the least y (low byte tested, then set whole) */
@@ -51,7 +52,7 @@ TaskRun Level0DScene(Task *t)
             player->y = (player->y & 0xFFu) | (uint32_t)TOP_STOP << 8;
         x = (uint16_t)(player->x >> 8);
         y = (uint16_t)(player->y >> 8);
-        if (x < SPOT_X || y < SPOT_Y || !g.health)
+        if (view_pos(x) < SPOT_X || y < SPOT_Y || !g.health)
             return task_wait(t, 1);
         player->resume = PLAYER_AT_START;
         player->spawn_byte = SCENE_PLAYER_BYTE;

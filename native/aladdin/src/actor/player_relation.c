@@ -4,6 +4,7 @@
  */
 #include "actor/actor_a.h"
 #include "data/actor_a_tables.h"
+#include "video/view.h"
 
 /*
  * @routine 81:ABFB ActorDirectionToPoint
@@ -24,7 +25,7 @@ uint8_t ActorDirectionToPoint(const Actor *a, uint16_t x, uint16_t y)
         dy = (uint16_t)-dy;
         quadrant = 4;
     }
-    if (x < pixels(a->x)) {
+    if (view_pos(x) < view_pos(pixels(a->x))) {
         dx = (uint16_t)-dx;
         quadrant += 2;
     }

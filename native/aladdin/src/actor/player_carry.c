@@ -6,6 +6,7 @@
  */
 #include "actor/actor_a.h"
 #include "player/player.h"
+#include "video/view.h"
 
 static uint16_t own_word(const Actor *a, int at)
 {
@@ -48,7 +49,7 @@ void ActorCarryPlayer(Actor *a)
  */
 void ActorFacePlayer(Actor *a)
 {
-    a->facing = pixels(a->x) >= pixels(g.actors[0].x);
+    a->facing = view_pos(pixels(a->x)) >= view_pos(pixels(g.actors[0].x));
 }
 
 /*

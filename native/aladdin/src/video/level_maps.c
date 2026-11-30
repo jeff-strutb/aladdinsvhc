@@ -694,16 +694,17 @@ int level_maps_word(int layer, int32_t c, int32_t r, uint16_t *word)
 int level_maps_field_cell(uint16_t x, uint16_t y, uint16_t *word)
 {
     const LevelMap *m = &layer_map[0];
-    uint32_t cx = (uint32_t)(x >> 4), cy = (uint32_t)(y >> 4);
+    int32_t across = view_pos(x), cx = (across + 0x10000) / 16 - 0x1000;     /* the metatile column, floored: -1 for x -16 to -1 */
+    uint32_t cy = (uint32_t)(y >> 4);
     uint16_t cell;
 
-    if (!view.dx || !m->on || !m->made || !field_ox || (x & 0x8000) || cx < field_lw)
+    if (!view.dx || !m->on || !m->made || !field_ox || (cx >= 0 && (uint32_t)cx < field_lw))
         return 0;
-    cx += field_ox;
+    cx += (int32_t)field_ox;
     cy += field_oy;
-    if (cx >= field_fw || cy >= field_fh)
+    if (cx < 0 || (uint32_t)cx >= field_fw || cy >= field_fh)
         return 2;
-    cell = field_cells[cy * field_fw + cx];
+    cell = field_cells[cy * field_fw + (uint32_t)cx];
     if (cell == FILL_BLANK)
         return 2;
     *word = cell;

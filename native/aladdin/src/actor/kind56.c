@@ -87,7 +87,7 @@ int Kind56Start(Actor *a)
         uint16_t px = pixels(g.actors[0].x);
 
         /* in a wide view he can be past $05FF already (his walls reach into the margin): right of $0528 */
-        if (view.dx ? px < 0x0528 : (px >> 8) != 0x05 || (uint8_t)px < 0x28)
+        if (view.dx ? view_pos(px) < 0x0528 : (px >> 8) != 0x05 || (uint8_t)px < 0x28)
             return 1;
         a->resume = RUN_SET;
         return 0x4C;
@@ -115,7 +115,7 @@ int Kind56Start(Actor *a)
     case RUN_2:
         run_step(a);
         /* in a wide view he can stand past the page its low bytes assume: the whole x's */
-        if (view.dx ? (uint16_t)(pixels(a->x) - (0x100 - NEAR)) >= pixels(g.actors[0].x)
+        if (view.dx ? view_add(pixels(a->x), -(0x100 - NEAR)) >= view_pos(pixels(g.actors[0].x))
                     : (uint8_t)((uint8_t)pixels(a->x) + NEAR) >= (uint8_t)pixels(g.actors[0].x))
             return 1;
         AnimStart(a, 0x03);

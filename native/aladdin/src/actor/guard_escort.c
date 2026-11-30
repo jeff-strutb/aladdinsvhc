@@ -7,6 +7,7 @@
  */
 #include "actor/guard.h"
 #include "actor/kinds_d.h"
+#include "video/view.h"
 
 #define FAR_LEFT 0x00C0         /* how far left of the actor the player must be */
 
@@ -24,7 +25,7 @@ static void restart_at(Actor *a, uint8_t at) { a->own.bytes[G_RESTART_AT] = at; 
  */
 static bool far_left_by(const Actor *a, unsigned carry)
 {
-    return (uint16_t)(pixels(g.actors[0].x) + FAR_LEFT + carry) < pixels(a->x);
+    return view_add(pixels(g.actors[0].x), FAR_LEFT + carry) < view_pos(pixels(a->x));
 }
 
 static bool far_left(const Actor *a)

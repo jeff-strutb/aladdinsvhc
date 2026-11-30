@@ -32,6 +32,21 @@ typedef struct View {
 
 extern View view;
 
+/* A position in pixels as the game orders it (VIEW.md 4.4): in a wide view (dx > 0) the player can be left of the level's start, so
+   a position with bit 15 set is negative (no level is 8192 pixels wide, and a view's margin is at most 1920: nothing else reaches
+   bit 15); at 256 x 224 the original's unsigned value. Comparing two of these orders them as the original did wherever both are
+   in the level. */
+static inline int32_t view_pos(uint16_t v)
+{
+    return view.dx ? (int32_t)(int16_t)v : (int32_t)v;
+}
+
+/* v + k as the game orders it: in a wide view view_pos(v) + k; at 256 x 224 the original's 16-bit sum, wrapping as it wrapped */
+static inline int32_t view_add(uint16_t v, int32_t k)
+{
+    return view.dx ? view_pos(v) + k : (int32_t)(uint16_t)(v + k);
+}
+
 /* At init: reads ALADDIN_VIEW, and sets the view for a still screen. */
 void view_init(void);
 

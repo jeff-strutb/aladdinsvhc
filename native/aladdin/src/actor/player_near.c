@@ -5,6 +5,7 @@
 #include "actor/actor_a.h"
 #include "data/actor_a_tables.h"
 #include "actor/actor.h"
+#include "video/view.h"
 
 /* within: the distance plus the half-size below the size (unsigned) */
 static bool within(uint16_t mine, uint16_t theirs, uint16_t half)
@@ -29,7 +30,7 @@ uint8_t ActorPlayerBelow(const Actor *a)
  */
 uint8_t ActorSideOfPlayer(const Actor *a)
 {
-    return pixels(g.actors[0].x) < pixels(a->x);
+    return view_pos(pixels(g.actors[0].x)) < view_pos(pixels(a->x));
 }
 
 /*

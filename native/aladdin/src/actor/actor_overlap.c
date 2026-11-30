@@ -5,6 +5,7 @@
 #include "actor/actor_a.h"
 #include "data/actor_a_tables.h"
 #include "player/player.h"
+#include "video/view.h"
 
 #define ZONE_FIRST 0x64             /* ActorZoneHasTestPoint's zones start here in the table */
 
@@ -101,7 +102,7 @@ bool ActorZoneHasTestPoint(const Actor *a, uint8_t at)
 
     zone_place(a, z, &x, &y);
     across = (uint16_t)(g.test_box_x + z.half_w);
-    if (across < x || (uint16_t)(across - x) >= (uint16_t)(z.half_w << 1))
+    if (view_pos(across) < view_pos(x) || (uint16_t)(across - x) >= (uint16_t)(z.half_w << 1))
         return false;
     return g.test_box_y >= y && (uint16_t)(g.test_box_y - y) < z.half_h;
 }

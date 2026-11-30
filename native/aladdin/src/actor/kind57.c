@@ -127,7 +127,7 @@ int Kind57Start(Actor *a)
     case WAIT_PLAYER:
         px = pixels(g.actors[0].x);
         /* in a wide view he can be past $05FF already (his walls reach into the margin): right of $0528 */
-        if (view.dx ? px < SHOW_X : px >> 8 != SHOW_X >> 8 || (px & 0xFF) < (SHOW_X & 0xFF))
+        if (view.dx ? view_pos(px) < SHOW_X : px >> 8 != SHOW_X >> 8 || (px & 0xFF) < (SHOW_X & 0xFF))
             return 1;
         a->resume = SHOW_POSE2;
         return 0x18;

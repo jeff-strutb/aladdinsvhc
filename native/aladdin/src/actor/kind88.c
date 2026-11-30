@@ -6,6 +6,7 @@
 #include "actor/actor_a.h"
 #include "data/actor_a_tables.h"
 #include "video/video.h"
+#include "video/view.h"
 
 #define FLOOR_Y 0x0100          /* the y pixels it rests at */
 
@@ -144,6 +145,6 @@ int Kind89Start(Actor *a)
         a->resume = SIDE;
         return 1;
     }
-    g.actors[0].flags = (uint8_t)((g.actors[0].flags & 0xCF) | k89_priority(pixels(g.actors[0].x) >= 0x0934));
+    g.actors[0].flags = (uint8_t)((g.actors[0].flags & 0xCF) | k89_priority(view_pos(pixels(g.actors[0].x)) >= 0x0934));
     return 1;
 }

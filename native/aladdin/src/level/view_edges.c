@@ -12,6 +12,7 @@
 #include "map/map.h"
 #include "player/player.h"
 #include "system/state.h"
+#include "video/view.h"
 
 enum { EDGE_KEEP_X, EDGE_KEEP, EDGE_PUSH, EDGE_HURT, EDGE_NONE };
 enum { LIMIT_LEAST = 0, LIMIT_MOST = 1, LIMIT_EDGE = 4 };    /* view_edge_limit's entries */
@@ -30,7 +31,7 @@ static bool limit_at_or_past(unsigned limit, const Actor *player)
 
     PlayerViewReach(&left, &right);
     at += limit == LIMIT_MOST ? right : -(int32_t)left;     /* the wide view's margin, as the clamps */
-    return at >= x_of(player);
+    return at >= view_pos(x_of(player));     /* signed in a wide view: he can be left of the level's start */
 }
 
 /*

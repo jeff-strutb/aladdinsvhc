@@ -12,6 +12,7 @@
 #include "system/state.h"
 #include "system/task.h"
 #include "video/level_maps.h"
+#include "video/view.h"
 
 #define BAND_SPEEDS 0x500       /* $7E:F900 in g.line_data: the bands' speeds, 4 bytes apart (the low word) */
 #define BANDS_FAST_FROM 0x0680  /* the view's x from which the bands speed up */
@@ -96,7 +97,7 @@ TaskRun GreyPastTask(Task *t)
         *at = 1;
         return task_wait(t, 1);
     }
-    if ((uint16_t)(g.actors[0].x >> 8) < GREY_FROM)
+    if (view_pos((uint16_t)(g.actors[0].x >> 8)) < GREY_FROM)
         return task_wait(t, 1);
     g.blend_layers = 0x02;
     g.blend_half = 0;
@@ -204,7 +205,7 @@ TaskRun ClimbTopTask(Task *t)
             px = (uint16_t)(player->x >> 8);
             py = (uint16_t)(player->y >> 8);
             player->flags = (uint8_t)((player->flags & 0xCF) | ((py >> 8) ? 0 : SPRITES_IN_FRONT));
-            if ((uint16_t)(g.layers[0].scroll_y >> 8) != 0 || (px & 0xFF) < 0x80 || (py & 0xFF) >= 0x78)
+            if ((uint16_t)(g.layers[0].scroll_y >> 8) != 0 || (px & 0xFF) < 0x80 || view_pos(px) < 0 || (py & 0xFF) >= 0x78)
                 return task_wait(t, 1);
         }
         g.scroll_limit_y &= 0x00FF;     /* the original's limit (a view's top edge): no more down; ScrollUpdate takes 2 dy off it, to 0 */

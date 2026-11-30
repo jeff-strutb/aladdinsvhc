@@ -51,7 +51,7 @@ static bool at_right_wall(const Actor *player, uint16_t screen)
 
     if (!view.dx)
         return (uint8_t)x >= START_X_LOW;
-    return x >= (uint16_t)(screen << 8 | START_X_LOW);
+    return view_pos(x) >= (int32_t)(screen << 8 | START_X_LOW);     /* left of the level's start is not past it */
 }
 
 /*

@@ -17,6 +17,7 @@
 #include "system/state.h"
 #include "video/parallax.h"
 #include "video/video_internal.h"
+#include "video/view.h"
 
 /* the places in g.line_data (the original's $7E:F400 on) */
 enum {
@@ -329,7 +330,7 @@ static void playfield_3_stages(void)
     switch (g.backdrop_stage) {
     case 0:
         BackdropFollowOffsetY();
-        if (pixels(g.actors[0].x) < STAGE1_X)
+        if (view_pos(pixels(g.actors[0].x)) < STAGE1_X)
             return;
         if (pixels(PLAY->scroll_x) < STAGE1_SCROLL && !PlayerOnFirmGround())
             return;

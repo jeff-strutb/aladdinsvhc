@@ -219,7 +219,7 @@ int Kind5CStart(Actor *a)
         a->resume = WAIT_PLAYER;
         return 1;
     case WAIT_PLAYER:
-        if (pixels(g.actors[0].x) <= 0x08A0)
+        if (view_pos(pixels(g.actors[0].x)) <= 0x08A0)
             return 1;
         a->x = with_pixels(a->x, 0x08A0);
         a->own_pictures = k5c_pictures();

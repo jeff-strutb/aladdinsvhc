@@ -11,6 +11,7 @@
  */
 #include "player/player_own.h"
 #include "system/task.h"
+#include "video/view.h"
 
 #define FADE_SLOT 2
 #define EXIT_X_MAX 0x2060       /* the escort walk's x pixels go no further */
@@ -80,7 +81,7 @@ static int escort_fade(Actor *a)
 {
     ActorAccelerateX(a);
     ActorMoveX(a);
-    if (EXIT_X_MAX < x_pixels(a))
+    if (EXIT_X_MAX < view_pos(x_pixels(a)))
         set_x_pixels(a, EXIT_X_MAX);
     if (task_busy(FADE_SLOT))
         return 1;

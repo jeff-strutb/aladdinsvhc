@@ -97,16 +97,14 @@ void PlayerHurtCountdown(Actor *a)
  * WHAT IT DOES: Says how many pixels his walls go past the original's
  * screen on each side: the view's margin (view.dx). What the view shows he
  * can walk on (Jeff, 2026-11-24): a scene's stop or lock (g.scroll_x_min,
- * g.scroll_x_max) does not narrow it, and on the right it goes on past the
- * level's end into the fill, whose tiles are then his ground (TileAt,
- * level_maps_field_cell). On the left it stops at the level's start (x 0):
- * a position left of it would be negative. At 256 wide both are 0.
+ * g.scroll_x_max) does not narrow it, and on either side it goes on past
+ * the level's ends into the fill, whose tiles are then his ground (TileAt,
+ * level_maps_field_cell). Left of the level's start his x is negative
+ * (Jeff, 2026-11-29; view_pos). At 256 wide both are 0.
  */
 void PlayerViewReach(uint16_t *left, uint16_t *right)
 {
-    uint16_t scroll = pixels(g.layers[0].scroll_x);
-
-    *left = scroll < view.dx ? scroll : (uint16_t)view.dx;
+    *left = (uint16_t)view.dx;
     *right = (uint16_t)view.dx;
 }
 
@@ -114,7 +112,7 @@ void PlayerViewReach(uint16_t *left, uint16_t *right)
  * @routine 81:E990 PlayerKeepOnScreenX
  * WHAT IT DOES: Keeps the actor's x on screen: 16 to 240 pixels from the
  * play field's left edge (at or left of the least, it goes to the least),
- * the view's margin more on each side (PlayerViewReach).
+ * the view's margin more on each side (PlayerViewReach), ordered by view_pos.
  */
 void PlayerKeepOnScreenX(Actor *a)
 {
@@ -124,9 +122,9 @@ void PlayerKeepOnScreenX(Actor *a)
     PlayerViewReach(&left, &right);
     low = (uint16_t)(scroll + screen_limit_low(0) - left);
     high = (uint16_t)(scroll + screen_limit_high(0) + right);
-    if (low >= x)
+    if (view_pos(low) >= view_pos(x))
         set_x_pixels(a, low);
-    else if (high < x)
+    else if (view_pos(high) < view_pos(x))
         set_x_pixels(a, high);
 }
 

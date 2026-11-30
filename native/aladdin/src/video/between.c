@@ -13,6 +13,7 @@
 #include "video/slot_gfx.h"
 #include "video/video.h"
 #include "video/video_internal.h"
+#include "video/view.h"
 
 #define KEPT_MAX 32
 #define BRIGHTNESS_STEPS_MAX 2      /* a fade's steps are eased over up to this many updates (FRAMERATE.md, R4) */
@@ -1046,7 +1047,7 @@ static Sample sample_at(float b)
     between_drawn = b;
     amount = track_amount(world_at, world_steps, b);
     drawing = 1;
-    s.px = between_ease_fx(g_was.actors[0].x, g_now.actors[0].x, 32, (int64_t)1 << 30);
+    s.px = between_ease_fx(g_was.actors[0].x, g_now.actors[0].x, 24, (int64_t)1 << 30);     /* 24 bits: his x wraps there, left of a level's start */
     s.py = between_ease_fx(g_was.actors[0].y, g_now.actors[0].y, 32, (int64_t)1 << 30);
     s.bx = between_ease_fx(g_was.bg_x[0], g_now.bg_x[0], 32, (int64_t)1 << 30);
     s.by = between_ease_fx(g_was.bg_y[0], g_now.bg_y[0], 32, (int64_t)1 << 30);

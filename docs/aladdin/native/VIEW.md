@@ -180,8 +180,8 @@ all have the original's values. What the view adds is liveness, in three kinds o
   flags are the same test.
 
 **His walls go to the view's edges** (`PlayerViewReach`, `player/frame.c`): the clamps, `ViewEdgePush`/`ViewEdgeHurt` and level 6's
-hold reach the view's margin, Δx past the original's screen on each side, on the left no further than the level's start (x 0: a
-position left of it would be negative). A scene's stop or lock (`g.scroll_x_min`, `g.scroll_x_max`)
+hold reach the view's margin, Δx past the original's screen on each side, on the left past the level's start too (Jeff,
+2026-11-29: an invisible wall at the level's start kept him out of the margin he could see). A scene's stop or lock (`g.scroll_x_min`, `g.scroll_x_max`)
 does not narrow them (Jeff, 2026-11-24, from level 3's guard fight: the view showed the street right of the locked arena and an
 invisible wall kept him out of it). The tests the original wrote against the screen he could not leave are taken whole in a wide
 view, so he can be past it: level 3's scene (`Level03Scene`: at the wall, x $04F0 and later $05F0 or more, where the original reads
@@ -196,9 +196,23 @@ old wall, and with it open it walks into the margin and loses.
 layout past the end: the original's lookup reads the screen map's empty border column (the level's first screen's tiles). In a view
 wider than 256 a probe past the layout's right end reads instead the metatile the fill drew there (`TileAt`, `level_maps_field_cell`:
 the play field's cells as `layer_make` made them, kept per view), and an empty tile where the fill drew none, for every actor. **An
-exit counts only within the original's walls** (`LevelExitCheck`: his x 16 to 240 pixels from the view's left, as `PlayerKeepOnScreenX`
-holds him at 256 x 224): with the walls open, level $10's exit at x 4848 was reached from Jafar's room (its original wall at 4752)
-before the fight was won. At 256 x 224 neither is reached. Checked: 256 x 224, the 20 plays' player lines (every 25 updates) identical
+exit counts where the original's wall could reach its spot** (`LevelExitCheck`, `at_or_past`; Jeff, 2026-11-29): every level's spot
+is 16 pixels short of its right end, where the original's wall at 240 parks him whatever way he comes, so in a wide view a jump or a
+carpet ride over the spot's 16-pixel window landed past it in the margin and the level went on. The exit now counts with him standing
+at the spot or anywhere past it (x at least the spot's x - 8, y within 8), but only while the spot's window is within the original's
+wall at the view's scroll (16 to 240 pixels from the view's left): with the walls open, level $10's exit at x 4848 is not reached
+from Jafar's room (its original wall at 4752) before the fight is won. At 256 x 224 the original's test.
+
+**Left of the level's start he walks on the fill too** (Jeff, 2026-11-29). There his x is negative: positions are 16-bit pixels and
+no level is 8192 wide nor a margin more than 1920, so in a wide view a position with bit 15 set is negative (`view_pos`, `view_add`
+in `video/view.h`; at 256 x 224 both give the original's unsigned values and 16-bit sums). Every test that orders a position against
+the player's (which side, left of a mark, a scene's walk) compares through them; the tests that measure a distance (a 16-bit
+difference against a span) and those on a position's low byte are the original's and need nothing. `level_maps_field_cell` reads the
+fill's cells left of x 0 for every actor (they read the screen map's border before). The margin's art is his ground as drawn: on
+level 1 at 512 the fill draws a barrel at x -16, at 768 a vase at x -48, both solid as in the level, and he jumps over them.
+Checked: 256 x 224, `same.sh` boot and every play identical to the build before (21 of 21); 512 x 224, `wide.sh` 21 runs ok, 0
+triggers past their limits; level 1 from its start holding left with jumps:
+least x -112 at 512 and -240 at 768 (his wall: 16 - Δx), health kept. Checked: 256 x 224, the 20 plays' player lines (every 25 updates) identical
 to the build before; 512 x 224, the same 20 identical too (none goes past a right end), `wide.sh` 21 runs ok, 0 triggers past their
 limits; level $10 at 512 holding right through the fight: he stands at x 4880 on the fill, 16 past the layout's end, and the exit does
 not fire (the build before: exit at 4842 mid-fight); Jafar beaten (`ALADDIN_DEV_OWN`, the view at 512 from 8440): the exit at 8540 and

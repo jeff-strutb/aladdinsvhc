@@ -6,6 +6,7 @@
  */
 #include "actor/kinds_c.h"
 #include "data/kinds_c_tables.h"
+#include "video/view.h"
 
 /* its own bytes */
 typedef struct {
@@ -91,7 +92,7 @@ static void shot_hit_face(Actor *a)
 
     if (!shot)
         return;
-    a->facing = a->flip = pixels(a->x) >= pixels(g.actors[0].x);
+    a->facing = a->flip = view_pos(pixels(a->x)) >= view_pos(pixels(g.actors[0].x));
     a->state = 0xCC;
     own(a)->out_hit = own(a)->out;
     if (!own(a)->out)
@@ -139,7 +140,7 @@ static int watch_frame(Actor *a)
     if (!ActorNearPlayer(a, 0x30))
         return 1;
     /* its x against his: 1 when he is at or left of it */
-    side = pixels(a->x) >= pixels(g.actors[0].x);
+    side = view_pos(pixels(a->x)) >= view_pos(pixels(g.actors[0].x));
     below = (uint16_t)(pixels(a->y) + k63_reach_y(at));
     if (below < pixels(g.actors[0].y))
         return 1;

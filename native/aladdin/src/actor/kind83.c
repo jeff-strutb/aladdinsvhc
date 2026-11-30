@@ -9,6 +9,7 @@
 #include "actor/kinds_c.h"
 #include "data/kinds_c_tables.h"
 #include "player/player.h"
+#include "video/view.h"
 
 #define KIND_5E 0x5E
 
@@ -133,7 +134,7 @@ int Kind83Code(Actor *a)
     case HOLD:
         return placed_by_original(a);
     case LATE_WAIT:
-        if (pixels(a->x) >= pixels(g.actors[0].x))
+        if (view_pos(pixels(a->x)) >= view_pos(pixels(g.actors[0].x)))
             return 1;
         own(a)->line = 0xFF;
         return fly_set(a);

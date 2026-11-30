@@ -8,6 +8,7 @@
 #include "level/level.h"
 #include "player/player.h"
 #include "system/state.h"
+#include "video/view.h"
 
 #define LIMIT_FIRST 0x10A0      /* the view's x limit (g.scroll_x_max) as the scene starts */
 #define SPOT_X 0x1190           /* where he must be: x at least, y's low byte at least */
@@ -44,7 +45,7 @@ TaskRun Level10Scene(Task *t)
         *at = S_WAIT_SPOT;
         return task_wait(t, 1);
     case S_WAIT_SPOT:
-        if ((uint16_t)(player->x >> 8) < SPOT_X || (uint8_t)(player->y >> 8) < SPOT_Y_LOW)
+        if (view_pos((uint16_t)(player->x >> 8)) < SPOT_X || (uint8_t)(player->y >> 8) < SPOT_Y_LOW)
             return task_wait(t, 1);
         SoundQueueF6(FADE_IN_SPEED);
         ActorsClearForScene();

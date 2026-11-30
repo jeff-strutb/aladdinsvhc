@@ -14,6 +14,7 @@
 #include "system/snapshot.h"
 #include "system/state.h"
 #include "system/system.h"
+#include "video/view.h"
 
 #define FORMAT 1u
 #define HEAD 36u                        /* 4 + 4*4 + 2 + 6 + 8 */
@@ -139,7 +140,7 @@ void saves_capture(SaveCapture *c)
             c->pic[i] = 0xFF000000u;
         return;
     }
-    px = (int)(uint16_t)(g.actors[0].x >> 8) - (int)(uint16_t)(g.layers[0].scroll_x >> 8);
+    px = (int)view_pos((uint16_t)(g.actors[0].x >> 8)) - (int)(uint16_t)(g.layers[0].scroll_x >> 8);
     py = (int)(uint16_t)(g.actors[0].y >> 8) - (int)(uint16_t)(g.layers[0].scroll_y >> 8) - SAVE_CROP_LIFT;
     if (px < 0 || px >= w || py < 0 || py >= h)
         px = w / 2, py = h / 2;

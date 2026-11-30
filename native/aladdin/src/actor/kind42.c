@@ -8,6 +8,7 @@
 #include "audio/sound.h"
 #include "data/kinds_b_tables.h"
 #include "map/map.h"
+#include "video/view.h"
 
 /* its own bytes */
 typedef struct {
@@ -65,7 +66,7 @@ static void Kind42PastPlayer(Actor *a)
     uint16_t x = pixels(a->x);
     Actor *guard;
 
-    if (a->facing == 0 ? (uint16_t)(px + PASSED) >= x : (uint16_t)(px - PASSED) < x)
+    if (a->facing == 0 ? view_add(px, PASSED) >= view_pos(x) : view_add(px, -PASSED) < view_pos(x))
         return;
     guard = guard_of(a);
     if (!guard->own.bytes[OWN_4F])

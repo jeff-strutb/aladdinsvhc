@@ -14,6 +14,7 @@
 #include "data/player_tables.h"
 #include "player/player_own.h"
 #include "system/task.h"
+#include "video/view.h"
 
 #define DIVING(a) ((a)->own.bytes[OWN_41])     /* +$41: nonzero, tilted to dive (move 3) */
 #define CLIMBING(a) ((a)->own.bytes[OWN_42])   /* +$42: nonzero, tilted to climb (move 1) */
@@ -347,7 +348,7 @@ static int carpet_frame(Actor *a)
     uint8_t dir;
 
     AnimStep(a);
-    if (first_ride(a) && (x_pixels(a) >> 8) < 0x1E && wall_hurt(a))
+    if (first_ride(a) && view_pos(x_pixels(a)) < 0x1E00 && wall_hurt(a))
         return PlayerGoTo(a, P_CARPET_CRASH);
     dir = carpet_direction(pad_dirs() & 0x0F);
     if (!(dir & 0x80)) {

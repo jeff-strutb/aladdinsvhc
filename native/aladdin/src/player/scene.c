@@ -16,6 +16,7 @@
 #include "game/beaten.h"
 #include "system/task.h"
 #include "video/video.h"
+#include "video/view.h"
 
 #define SCENE_SLOT 2
 
@@ -171,7 +172,7 @@ static int walk_right(Actor *a)
 static int walk_right_frame(Actor *a)
 {
     ActorMoveX(a);
-    if (x_pixels(a) <= 0x0248)
+    if (view_pos(x_pixels(a)) <= 0x0248)
         return 1;
     PlayerMoveStart(a, 0x19);
     return wait_then(a, P_WALK_RIGHT_POSED, 0x80);
@@ -229,7 +230,7 @@ static int walk_out(Actor *a)
 static int walk_out_walk(Actor *a)
 {
     ActorMoveX(a);
-    if (((x_pixels(a) >> 8) & 0xFF) < 0x06 || (x_pixels(a) & 0xFF) < 0x50)
+    if (view_pos(x_pixels(a)) < 0x0600 || (x_pixels(a) & 0xFF) < 0x50)
         return 1;
     PlayerMoveStart(a, 0x00);
     g.scene_cue++;
@@ -687,7 +688,7 @@ static int ride_t5(Actor *a)
     ActorBobY(a);
     ActorAccelerateX(a);
     ActorMoveX(a);
-    if ((uint16_t)(pixels(g.layers[0].scroll_x) + 0x0140) >= x_pixels(a))
+    if (view_add(pixels(g.layers[0].scroll_x), 0x0140) >= view_pos(x_pixels(a)))
         return 1;
     g.boss_beaten++;
     set_x_pixels(a, (uint16_t)((x_pixels(a) & 0x00FF) | 0x2200));

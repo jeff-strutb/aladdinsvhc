@@ -12,12 +12,13 @@
 #include "actor/guard.h"
 #include "actor/kinds_d.h"
 #include "data/kinds_d_tables.h"
+#include "video/view.h"
 
 /* 1 when its x is at or right of the player's (the original's carry, as
    LDA #0, ROL gives the facing toward him) */
 static uint8_t side_of(const Actor *a)
 {
-    return pixels(a->x) >= pixels(g.actors[0].x) ? 1 : 0;
+    return view_pos(pixels(a->x)) >= view_pos(pixels(g.actors[0].x)) ? 1 : 0;
 }
 
 /*

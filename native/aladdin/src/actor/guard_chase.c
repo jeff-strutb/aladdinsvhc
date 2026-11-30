@@ -10,6 +10,7 @@
 #include "data/kinds_d_tables.h"
 #include "video/video.h"
 #include "system/runahead.h"
+#include "video/view.h"
 
 /* $146E: nonzero, one close step keeps pace instead of slowing (only the
    chase reads it, and nothing in the record sets it) */
@@ -69,7 +70,7 @@ static bool probe_up_toward_player(Actor *a, uint16_t dy, uint8_t probes, uint16
     uint16_t n = probes;
 
     p->y = (uint16_t)(dy + pixels(a->y));
-    if (pixels(g.actors[0].x) < pixels(a->x))
+    if (view_pos(pixels(g.actors[0].x)) < view_pos(pixels(a->x)))
         dx = (uint16_t)-dx;
     p->x = (uint16_t)(dx + pixels(a->x));
     for (;;) {
@@ -115,7 +116,7 @@ static bool ledge_jump(Actor *a)
         if (left <= 0x02 && !(p.behaviour & 0x08))
             return false;
         a->resume = G_JUMP;
-        a->facing = a->flip = pixels(a->x) >= pixels(g.actors[0].x) ? 1 : 0;
+        a->facing = a->flip = view_pos(pixels(a->x)) >= view_pos(pixels(g.actors[0].x)) ? 1 : 0;
         ActorMotionPreset(a, k08_jump_motion(left));
         if (p.behaviour & 0x08)
             a->speed_x = (int32_t)((a->speed_x & ~0xFFFF) | (uint16_t)(speed16(a) + 0x80));
@@ -142,7 +143,7 @@ static void store(Actor *a, uint16_t speed)
         g.screen_signal = 0x02;
         a->resume = G_RUN;
     }
-    a->facing = a->flip = pixels(a->x) >= pixels(g.actors[0].x) ? 1 : 0;
+    a->facing = a->flip = view_pos(pixels(a->x)) >= view_pos(pixels(g.actors[0].x)) ? 1 : 0;
 }
 
 /* Toward his speed by 8, or $C0 when he is slower than that. */

@@ -10,6 +10,7 @@
 #include "actor/kinds_d.h"
 #include "video/video.h"
 #include "system/runahead.h"
+#include "video/view.h"
 
 /* $1471, $1473: its x and y pixels, kept each frame (nothing else in the
    record reads them) */
@@ -47,7 +48,7 @@ static void hold(Actor *a, bool right)
 {
     uint16_t x = pixels(a->x), px = pixels(g.actors[0].x);
 
-    if (right ? x >= px : px >= x) {
+    if (right ? view_pos(x) >= view_pos(px) : view_pos(px) >= view_pos(x)) {
         a->own.bytes[G_STATE] = 0x01;
         calm(a);
         return;
@@ -73,7 +74,7 @@ static void run_off(Actor *a)
         g.screen_signal &= 0x80;
         return;
     }
-    if ((uint16_t)(pixels(g.actors[0].x) + 0xC0) < pixels(a->x)) {
+    if (view_add(pixels(g.actors[0].x), 0xC0) < view_pos(pixels(a->x))) {
         a->own.bytes[G_GONE]++;
         a->own.bytes[G_STATE] = 0;
         a->x = with_pixels(a->x, (uint16_t)((pixels(a->x) & 0x00FF) | 0x3F00));

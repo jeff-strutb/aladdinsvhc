@@ -113,7 +113,7 @@ static uint8_t TileAtPlace(MapPoint *p, uint16_t place)
     uint16_t metatile;
 
     if (p->fill) {
-        /* past the layout's right end in a wide view (no original): the tile the fill drew there, the one whose top is
+        /* past the layout's right end or left of its start in a wide view (no original): the tile the fill drew there, the one whose top is
            p->surface_y at p->x (TileAt's tile, or SurfaceHeightOver's above it); where it drew none, an empty tile */
         if (level_maps_field_cell(p->x, p->surface_y, &p->word) != 1) {
             p->word = 0;

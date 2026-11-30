@@ -165,12 +165,17 @@ static bool near(uint16_t at, uint16_t v)
     return (uint16_t)(at - v + SPOT_REACH) < 2 * SPOT_REACH;
 }
 
-/* the player's x within the original's walls across (PlayerKeepOnScreenX at 256 wide): 16 to 240 pixels from the view's left */
-static bool within_original_walls(uint16_t x)
+/* a wide view's exit test for a spot at `at` (no original): the player at the spot or past it (x at least at - 8, the
+   near() window's left end), and the spot itself where the original's right wall at this scroll (240 pixels from the view's
+   left, PlayerKeepOnScreenX at 256 wide) lets him reach it. At 256 wide that wall parks him on the spot whatever way he comes
+   (every level's spot is 16 pixels short of its right end); a wide view's wall is the margin further on, so a jump or a run
+   lands past the 16-pixel window, and the exit counts from anywhere past it (Jeff, 2026-11-29). The spot's reach keeps
+   Jeff's 2026-11-24 rule: no exit early from the margin (level $10's exit at x 4848, right of Jafar's room's wall at 4752) */
+static bool at_or_past(uint16_t at, uint16_t x)
 {
     uint16_t scroll = (uint16_t)(g.layers[0].scroll_x >> 8);
 
-    return x >= (uint16_t)(scroll + screen_limit_low(0)) && x <= (uint16_t)(scroll + screen_limit_high(0));
+    return (uint16_t)(at - SPOT_REACH) <= (uint16_t)(scroll + screen_limit_high(0)) && view_pos(x) >= (int32_t)(at - SPOT_REACH);
 }
 
 /*
@@ -208,13 +213,11 @@ void LevelExitCheck(void)
         /* as many tests as spots; an x match whose y fails sends the walk
            back to the first spot (the original's list pointer reset for the
            y test), so the next tested is spot 1 */
-        /* in a wide view his walls reach past the original's screen (PlayerViewReach), but an exit counts only where the
-           original's walls (16 to 240 pixels from the view's left) let him be: no exit is reached early, from the margin
-           (Jeff, 2026-11-24: level $10's exit at x 4848, right of Jafar's room's original wall at 4752) */
-        if (view.dx && !within_original_walls((uint16_t)(player->x >> 8)))
-            return;
+        /* in a wide view his walls reach past the original's screen (PlayerViewReach): the x test is at_or_past */
         for (n = 0, left = g.level_spot_count;; n++) {
-            if (near(spot_x(spots, n), (uint16_t)(player->x >> 8))) {
+            uint16_t at = spot_x(spots, n), x = (uint16_t)(player->x >> 8);
+
+            if (view.dx ? at_or_past(at, x) : near(at, x)) {
                 if (near(spot_y(spots, 0), (uint16_t)(player->y >> 8)))
                     break;
                 n = 0;

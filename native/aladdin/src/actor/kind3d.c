@@ -17,6 +17,7 @@
 #include "actor/kinds_c.h"
 #include "data/kinds_c_tables.h"
 #include "player/player.h"
+#include "video/view.h"
 
 #define K3D_ON 0x3B             /* his y above it, standing on it: its y less this */
 #define K3D_BELOW 0x3D          /* his y below it, pushed under: its y plus this */
@@ -82,7 +83,7 @@ static void side_push(Actor *a)
     Actor *player = &g.actors[0];
     uint16_t x = pixels(a->x);
 
-    player->x = with_pixels(player->x, x >= pixels(player->x) ? (uint16_t)(x - K3D_LEFT) : (uint16_t)(x + K3D_RIGHT));
+    player->x = with_pixels(player->x, view_pos(x) >= view_pos(pixels(player->x)) ? (uint16_t)(x - K3D_LEFT) : (uint16_t)(x + K3D_RIGHT));
     set_word(own(a)->y_count, (uint16_t)(word(own(a)->y_count) + 1));
 }
 
