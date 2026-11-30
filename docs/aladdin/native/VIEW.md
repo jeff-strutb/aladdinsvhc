@@ -783,6 +783,23 @@ the boundary of the first two columns the band's top (rows, its art continuous t
 before and by at most 2 (mean 0.63) after, as at the next boundary (at most 2, mean 0.63); at 398 at most 1 both (the strip
 was near its neighbour over this stretch). 256 x 224 (with sprites, 5150-5419): 270 pictures, 0 differ.
 
+**His floor past the original's screen (GitHub issue #2; Jeff, 2026-11-29: "match the drawn wave").** Aladdin stands on the
+floor line through `PlayerClampAboveFloor` (84:8EF7, from the riser's wait routine): `ActorClampAboveFloor` reads the row's word
+for his x, `((x - $200) >> 3) & 31`, and nothing left of $200. With his walls at the view's edges he walked past the original's
+screen: right of $2FF the column wrapped to newer heights than the picture drew there, and left of $200 he had no floor at all
+(he fell through the drawn wave). Now, in a wide view, the floor at column c past the row's 32 is the height the picture draws
+there (`line_history_floor_height`): right, the older heights the wave continues with; left, the riser's next heights
+(`RiserFuture`), as the picture shows them; column 0 ($200-$207, left of his wall at 256 x 224) reads word 1, as the picture
+draws it (the console's first column takes no entry: the newest height). `PlayerClampAboveFloor` holds him at any x in a wide
+view. The same floor serves kind $A1's bounces. At 256 x 224 every test is the original's.
+Checked against the picture (a probe, since removed: the clamp's height for him against the BG2 entry the next picture gives
+his column, frames where his column did not change between them): p5-3's keys to the fight's start, then held right or left with
+jumps to update 6400, at 512 and 768: 4240 of 4240 frames the same (inside the screen 1437, column 0 27, right 1330, left 1446).
+He rides the wave where it dips: at 768, held left at x 272 (column -30), the drawn height went from +20 to -32 and carried him
+to y $B8, where the original's fall test (`PlayerFallCheck`) hurt him, as the same dip does within the screen when it gets there.
+256 x 224: `same.sh` boot and every play identical to the build before (21 of 21); 512 x 224: `wide.sh` 21 runs ok, 0 triggers past
+their limits.
+
 ## Level $11's arena: the fight's floor across a wide view (2026-11-23)
 
 **Fault.** In the fight BG1 draws the video map $4000 and BG2 $4800 (kind $81), 64 x 32 cells each, and the original fills only

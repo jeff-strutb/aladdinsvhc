@@ -4,6 +4,8 @@
 #include "actor/actor_a.h"
 #include "data/actor_a_tables.h"
 #include "player/player.h"
+#include "video/video.h"
+#include "video/view.h"
 
 /*
  * @routine 84:832B ActorAnimFreeFar
@@ -31,16 +33,29 @@ int ActorAnimFreeFar(Actor *a)
  * WHAT IT DOES: Keeps the actor's y plus `offset` above the floor line at
  * its x: true (and its y moved up to the floor less the clearance) when it
  * reached it. The floor is the line's word for its x (x less $200, over 8
- * pixels), 9 bits signed, taken from $B0.
+ * pixels), 9 bits signed, taken from $B0. In a wide view, past the line's
+ * 32 columns, the height the picture draws there (line_history_floor_height).
  */
 static bool ActorClampAboveFloor(Actor *a, uint16_t offset)
 {
-    uint16_t column = (uint16_t)(((pixels(a->x) - 0x0200) >> 2) & 0x3E) >> 1;
-    uint16_t raw = (uint16_t)(g.text_map[FLOOR_WORDS_AT + column] & 0x01FF);
-    uint16_t floor, at;
+    int32_t across = view_pos(pixels(a->x)) - 0x0200;
+    int32_t c = across >= 0 ? across / 8 : -((-across + 7) / 8);
+    uint16_t raw, floor, at;
 
-    if (raw >= 0x0100)
-        raw |= 0xFF00;
+    if (view.dx && (c < 0 || c > 31)) {
+        /* a wide view, past the original's screen (no original): the height the picture draws there (Jeff, 2026-11-29) */
+        raw = (uint16_t)line_history_floor_height(c);
+    } else {
+        uint16_t column = (uint16_t)(((pixels(a->x) - 0x0200) >> 2) & 0x3E) / 2;
+
+        /* a wide view, column 0 (x $200-$207, left of his wall at 256 x 224): the picture draws it as column 1 (the
+           console's first column takes no entry: the layer's own scroll, the newest height drawn), so it reads word 1 */
+        if (view.dx && column == 0)
+            column = 1;
+        raw = (uint16_t)(g.text_map[FLOOR_WORDS_AT + column] & 0x01FF);
+        if (raw >= 0x0100)
+            raw |= 0xFF00;
+    }
     floor = (uint16_t)(0xB0 - raw);
     at = (uint16_t)(pixels(a->y) + offset);
     if ((at & 0x8000) || at < floor)
@@ -92,7 +107,7 @@ bool ActorGrabTest(Actor *a)
 /*
  * @routine 84:8EF7 PlayerClampAboveFloor
  * WHAT IT DOES: Keeps Aladdin above the floor line once he is at x $200 or
- * more, by an offset of 30 pixels (24 with no state $8C counted and he in
+ * more (in a wide view at any x), by an offset of 30 pixels (24 with no state $8C counted and he in
  * the air); not while he rises, except with no state $8C counted and not in
  * the air. A hold of the line counts g.player_on_actor.
  */
@@ -101,8 +116,8 @@ static void PlayerClampAboveFloor(void)
     Actor *p = &g.actors[0];
     uint16_t offset = 0x001E;
 
-    if (pixels(p->x) < 0x0200)
-        return;
+    if (!view.dx && pixels(p->x) < 0x0200)
+        return;         /* a wide view draws the floor left of $200 too: he stands on it there (Jeff, 2026-11-29) */
     if (g.player_hurt_count) {
         if (p->speed_y < 0)
             return;
