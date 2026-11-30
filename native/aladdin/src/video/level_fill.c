@@ -2866,7 +2866,8 @@ static void quilt_groups(const Side *s, FillBand *report, uint8_t made_by)
    Where the level's own art cannot be continued by the methods above (the cell pairs and their counts choose a margin that looks wrong), the margin's
    columns are named here, looked at in the level's picture: margin column d (1 the column next to the edge) is the layer's column
    first + step * ((d - 1) mod period) for a period, else first + step * (d - 1), whole (every row whose edge cell is art; an empty place's rows and a
-   wall's are left; an entry with an inset begins past the empty place, at the first column of art). Either layer, in a wide view, laid last (after repair), the same at every width. Each is the level's own art in its own order. */
+   wall's are left; an entry with an inset begins past the empty place, at the first column of art; one with `keep` leaves the margin's first
+   columns as the methods made them; one with `repeat` goes on by repeating the margin's own made columns). Either layer, in a wide view, laid last (after repair), the same at every width. Each is the level's own art in its own order. */
 typedef struct HandMargin {
     uint8_t level;
     uint8_t layer;                  /* 0 the play field, 1 the backdrop */
@@ -2876,35 +2877,45 @@ typedef struct HandMargin {
     int16_t inset;                  /* the margin begins this many columns in from the level's edge (0: at the edge), past an empty place's
                                        cells: column `inset` (from that side) is its edge, and the cells outward from it, the empty place's and
                                        the margin's, are laid (VIEW.md 5.v) */
+    int16_t keep;                   /* the margin's first `keep` columns (from the edge) are left as the methods made them */
+    int16_t repeat;                 /* 1: each column is the margin's own column `period` columns inward, as made (first and step unused):
+                                       the margin's made stretch goes on by repeating */
 } HandMargin;
 
 static const HandMargin hand_margins[] = {
     /* level $08 (4-1): it begins on a platform whose right end cap is column 7 and ends on one whose left end cap is column 246; column 0's face
        is the one columns 249 and 255 hold. Past the start the end goes on (columns 248, 247, 246: face and left cap, then the clouds before
        it), past the end the start (column 1 on: the rest of the platform and its right cap, then the start's clouds): no cloud against a face */
-    { 0x08, 0, 0, 248, -1, 0, 0, 0, 0 },
-    { 0x08, 0, 1, 1, 1, 0, 0, 0, 0 },
+    { 0x08, 0, 0, 248, -1, 0, 0, 0, 0, 0, 0 },
+    { 0x08, 0, 1, 1, 1, 0, 0, 0, 0, 0, 0 },
     /* level $0D (5-3): it ends in a corridor of 14 columns; past it the level's start goes on (column 0 on: the same stone above, the corridor
        and its floor), not 4 columns of the mummy room's edge */
-    { 0x0D, 0, 1, 0, 1, 0, 0, 0, 0 },
+    { 0x0D, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0 },
     /* level $0C (5-2): past its start, its first stretch of corridor (columns 3 to 12: torch wall and floor, ending in a dark pillar; column 2's
        small round prop left out, so it is not repeated) again and again going left, the corridor's own pillar spacing; not the ceiling with a
        see-through slot or a cut block */
-    { 0x0C, 0, 0, 12, -1, 10, 0, 0, 0 },
+    { 0x0C, 0, 0, 12, -1, 10, 0, 0, 0, 0, 0 },
     /* level $0A (4-3), the backdrop: its screen is 16 columns, but its art (clouds, ornament bands, pillars) is in columns 0 to 11, cut straight at
        both ends and made to go on from column 11 into column 0; columns 12 to 15 are plain sky. Past its left edge the art goes round (columns 11
        to 0), not 4 columns of sky beside a cloud and a band cut straight (Jeff's picture: beside the shaft's left wall) */
-    { 0x0A, 1, 0, 11, -1, 12, 0, 0, 0 },
+    { 0x0A, 1, 0, 11, -1, 12, 0, 0, 0, 0, 0 },
     /* level $06 (3-1): it begins inside a hollow tree, whose lit interior (columns 0 to 5: a rock ceiling, roots, a ledge) is a texture about a
        column wide; past its start columns 1 and 0 go round in rows 0 to 11 (column 2's rounded rock left out), not see-through cells in the trunk
        showing the backdrop's lava band as a flat-edged block (dark in the fade-in: Jeff's "black horizontal gaps"); rows 12 on, with a half lava
        mound at the edge, are left to the methods */
-    { 0x06, 0, 0, 1, -1, 2, 0, 11, 0 },
+    { 0x06, 0, 0, 1, -1, 2, 0, 11, 0, 0, 0 },
     /* level $05 (2-2): it begins with an empty place (columns 0 to 15, rows 16 to 47), quilted in a wide view (5.v); the quilt's strips for its
-       left columns came from where the cave goes 8 rows deeper, so the water stopped (Jeff's picture, 2026-11-29: "water gets cut off"). The
-       water (rows 27 to 47: the wave tips, the surface, the deep water) goes on from column 16 by its own repeat, 2 columns (17, 16, 17, ...);
-       the cave above stays the quilt's */
-    { 0x05, 0, 0, 17, -1, 2, 27, 47, 16 },
+       left columns came from where the cave goes 8 rows deeper, so the water stopped (Jeff's picture, 2026-11-29: "water gets cut off"), and
+       one left a piece of a crystal ledge floating in the row above the water (his next picture). The water and the row of cave above it
+       (rows 26 to 47: the cave over the water, the wave tips, the surface, the deep water) go on from column 16 by their own repeat, 2
+       columns (17, 16, 17, ...); the cave above stays the quilt's (Jeff: "the rock was all natural") */
+    { 0x05, 0, 0, 17, -1, 2, 26, 47, 16, 0, 0 },
+    /* past the 17 columns of the empty place's quilt nearest the first art (columns -1 to 15, the same at every width from 768), the cave
+       above the water (rows 16 to 25) is those columns' own -1 to 7 again and again, every 9 columns: wider, the quilt made more strips,
+       and their ends showed as cut ledges and blocks of ceiling crystal (Jeff, 2026-11-29). -1 to 7 holds no ledge and no see-through cell,
+       and of the blocks from column -1 that hold none it meets itself with the least change across the join (the summed pixel difference
+       of the two edge columns, 4444; 9887 for -1 to 12; the level's own joins 2160). The water below is the entry above. */
+    { 0x05, 0, 0, 0, 0, 9, 16, 25, 16, 17, 1 },
 };
 
 static void hand_margin(unsigned level, int layer)
@@ -2916,15 +2927,16 @@ static void hand_margin(unsigned level, int layer)
 
         if (m->level != level || m->layer != layer)
             continue;
-        for (int d = 1; d <= depth; d++) {
+        for (int d = 1 + m->keep; d <= depth; d++) {
             int src = m->first + m->step * (m->period ? (d - 1) % m->period : d - 1);
             int x = lv.ox + (m->right ? edge_x + d : edge_x - d);
+            ptrdiff_t inward = m->right ? -(ptrdiff_t)m->period : (ptrdiff_t)m->period;
 
-            if (src < 0 || src >= lv.lw)
+            if (!m->repeat && (src < 0 || src >= lv.lw))
                 continue;
             for (int y = 0; y < lv.lh; y++) {
                 size_t i = (size_t)(lv.oy + y) * lv.fw + (size_t)x;
-                uint16_t edge = level_cell(edge_x, y), c = level_cell(src, y);
+                uint16_t edge = level_cell(edge_x, y), c = m->repeat ? lv.cells[(ptrdiff_t)i + inward] : level_cell(src, y);
 
                 if ((m->row_from || m->row_to) && (y < m->row_from || y > m->row_to))
                     continue;
@@ -2932,7 +2944,7 @@ static void hand_margin(unsigned level, int layer)
                 if (edge == FILL_BLANK || c == FILL_BLANK || walled(x, lv.oy + y))
                     continue;
                 lv.cells[i] = c;
-                source_of[i] = src + y * lv.lw;
+                source_of[i] = m->repeat ? source_of[(ptrdiff_t)i + inward] : src + y * lv.lw;
                 kind_of[i] = FILL_KIND_QUILT;
             }
         }
