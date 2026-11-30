@@ -543,6 +543,20 @@ Results: level $08's right end goes on as the platform; $0F's right shows the ar
 
 **Where this leaves the method.** The margins are made from whole metatiles chosen by which pairs the level has; several rules added today (holes, exact bands kept, the rows beside empty places) mended specific faults and hold on every level; the three sides left ($08's left, $0D's right and $0C's left at ultrawide) need the choice itself made by the picture, and doing that inside the present methods moved as many sides the wrong way as the right. The next design is the method that does it from the start: quilting whose overlap cost is the pixels (the strip's overlap columns against those already placed, compared pixel by pixel, the seam cut through the overlap where the pixels differ least), as image quilting does, in place of cell equality and pair counts.
 
+**The empty places came back blank, mended (Jeff's picture of level `$05`'s start, 2026-11-29: "that sheer straight line difference
+looks very unnatural").** The exact bands kept (above, later the same day) made the quilt leave every row the side's exact search marked
+exact, and past empty places that search finds the blank edge repeating, so every such row counted as exact and the empty places' groups
+were left blank: the backdrop alone showed there, cut straight at the first column of art. The quilt now leaves an exact band only on a
+side with no empty place at its edge (`quilt_side`, `q_k`). Measured (map dumps of all 19 levels at 512 and 768, before and after): the
+play field changes in levels `$02` (the brick wall beside an empty place), `$04` (the gold room's left) and `$05` (the cave, its ledge
+and the water), every backdrop and every other level the same. The quilt's strips for `$05`'s left columns at 768 came from where the
+cave goes 8 rows deeper, so the water stopped (Jeff: "scenery is good but water gets cut off"): a hand margin (5.t) lays the water.
+**Collision there is the picture's:** in a wide view a point in an empty place of the layout reads the cell the fill drew there
+(`TileAt`, `level_maps_field_cell`), an empty tile where it drew none; before, the original's lookup read the empty place as the first
+screen's tiles, invisible ground under the water (he stood at y 488 at 512 there; now he falls into the drawn water and loses the life,
+as in the level). Checked: 256 x 224, `same.sh` boot and every play identical to the build before; 512 x 224, `wide.sh` 21 runs ok, 0
+triggers past their limits.
+
 ### 5.t Margins chosen by hand (2026-11-24)
 
 Jeff (2026-11-24): "you're welcome to build things by hand where an 'algorithm' doesn't solve it for you." Three sides the methods could not make look right (the cell pairs choose them, and those sides are the best by the pairs) have their margin columns named by hand, from the levels' pictures (`hand_margins` in `level_fill.c`): margin column d (1 next to the edge) is the level's column first + step x d (or that, round a period), whole columns, in the rows whose edge cell is art; play field only, wide views only, laid last; the level's own art in its own order.
@@ -560,6 +574,7 @@ Added the same day (the table now names the layer and may name rows):
 |---|---|---|---|
 | $0A (4-3) | backdrop, left | 11, 10, ..., 0, then again | the backdrop's screen is 16 columns but its art (clouds, ornament bands, pillars) is columns 0 to 11, cut straight at both ends and made to go on from 11 into 0; 12 to 15 are plain sky. Going round 12, not 16: no 4 columns of sky beside a cloud and a band cut straight by the shaft's left wall (Jeff's picture) |
 | $06 (3-1) | play field, left, rows 0-11 | 1, 0, then again | the level begins inside a hollow tree whose lit interior (rock ceiling, roots, ledge) is a texture about a column wide; the margin had see-through cells there, showing the backdrop's flowing lava band as a flat-edged block against the trunk (dark in the fade-in: Jeff's "black horizontal gaps"); rows 12 on (a half lava mound at the edge) are left to the methods |
+| $05 (2-2) | play field, left, rows 27-47, from column 16 (past the empty place) | 17, 16, then again | the water (wave tips, surface, deep water) repeats every 2 columns at the first art; the quilt's strips for the left columns at 768 came from where the cave goes 8 rows deeper and cut the water off (Jeff, 2026-11-29). An entry may now begin past an empty place (`inset`: its first column of art is the edge); the cave above stays the quilt's |
 
 Checked in the game's pictures at 398 ($0A in the shaft and at its top: the band and the cloud run on to the wall; $06's start, each update of the fade-in and after: no block, the roots run on) and 796 ($06).
 
