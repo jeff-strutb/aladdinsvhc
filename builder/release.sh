@@ -58,7 +58,7 @@ The game's data is copyrighted, so the builder does not include it: you provide 
 - **Save pictures** are centred on Aladdin in a wide view.
 - **Level names**: the carpet ride with Jasmine is "BONUS" and the snake fight "FINAL", the original's own names, in the save menu and the level select; the level select's last page has no empty slot.
 - **The mouse pointer** hides after 2 seconds still over the game's window, and comes back when you move it.
-- **Linux**: when the game cannot play sound it says why in the terminal (for example a missing `pipewire-alsa` or `pulseaudio-alsa`) instead of staying silent.
+- **Linux**: when the game cannot play sound it says why in the terminal (for example a missing pipewire-alsa or pulseaudio-alsa package) instead of staying silent.
 
 ### New in 1.01
 - **The snake fight's floor**: in a wide view the strip at the far left edge moves with the rest of the wave instead of out of step with it.
