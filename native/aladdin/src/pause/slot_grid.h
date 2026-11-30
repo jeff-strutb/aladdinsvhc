@@ -30,6 +30,8 @@ typedef struct {
     const char *title;                  /* in the panel's title place, 2x text */
     int cols, rows;                     /* cells in a page: 3 x 2 for the save slots */
     int pages;
+    int count;                          /* the cells there are (the last page may end short: no frame past them, and none can be chosen); 0: every
+                                           place of every page */
     int pic_w, pic_h;                   /* the picture's size in game pixels; cols * (pic_w + 8) + gaps must fit in 336 and
                                            rows * (pic_h + 30) in 210 */
     const SlotCell *(*cell)(void *ctx, int index);   /* cell number `index` (page * cols * rows + place); never NULL */

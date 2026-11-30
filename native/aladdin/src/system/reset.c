@@ -37,6 +37,7 @@ void GameRamClear(void)
     uint8_t slot;
 
     CLEAR(g.play_starts);               /* $03FA */
+    CLEAR(g.play_wait);                 /* $03FB */
     CLEAR(g.pause_block);               /* $0404 */
     CLEAR(g.paused);                    /* $0405 */
     CLEAR(g.palette_saved);             /* $0406 */

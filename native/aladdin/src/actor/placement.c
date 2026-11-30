@@ -285,13 +285,29 @@ static void PlacementsDown(uint8_t column)
         bring_one(number, 0, placing.y);
 }
 
+/* A placement of column band `band` that the window before a re-base held: the band was between that window's left and right bands, and the
+   placement inside its window down from its own last place (`y`). A level's view is always 224 tall, so a change of the view leaves that test's
+   length as it was. */
+static int held_before(uint8_t number, uint8_t band, uint8_t left, uint8_t right, uint16_t y)
+{
+    Placement p;
+
+    if ((uint8_t)(band - left) > (uint8_t)(right - left))
+        return 0;
+    p = placement_at(g.level, number);
+    return (uint16_t)(p.y_word + WINDOW_BEFORE - y) < window_length(0);
+}
+
 /* The spawn window set from the camera: the placing points, and the actors of the column bands from 64 pixels left of the view's edge to the far
    band created (12 bands at 256 wide) unless placed or gone. The window follows the view's edges, so this is also what a change of the view
-   asks for (PlacementsViewChanged), with the placements and what is placed as they are. */
-static void place_window(void)
+   asks for (PlacementsViewChanged, `rebase` 1), with the placements and what is placed as they are. A re-base brings in only what the window
+   before it did not hold: one that held a figure and saw it end (a guard the player beat) brings it back only when its band is crossed again,
+   as in any play, not at each change of the window. */
+static void place_window(int rebase)
 {
     uint16_t y = camera_y(), x = camera_x();
-    uint8_t band;
+    uint8_t band, left = (uint8_t)placing.column_left, right = (uint8_t)placing.column_right;
+    uint16_t was_y = placing.y;
     int n;
 
     placing.y = y;
@@ -302,8 +318,17 @@ static void place_window(void)
     placing.column_left = (uint16_t)((uint16_t)(x - 0x0040) >> 5);
     band = (uint8_t)placing.column_left;
     /* the bands from the left one to the far one, each: 12 at 256 wide */
-    for (n = (uint8_t)(placing.column_right - placing.column_left) + 1; n; n--)
-        PlacementsDown(band++);
+    for (n = (uint8_t)(placing.column_right - placing.column_left) + 1; n; n--, band++) {
+        uint8_t k = column_count[band], number = column_first[band];
+
+        if (!rebase) {
+            PlacementsDown(band);
+            continue;
+        }
+        for (; k; k--, number++)
+            if (!held_before(number, band, left, right, was_y))
+                bring_one(number, 0, placing.y);
+    }
 }
 
 /*
@@ -320,7 +345,7 @@ void PlacementsStart(void)
     rebase_due = 0;
     PlacementsIndex();
     g.placed[0xFF] = 0xFF;
-    place_window();
+    place_window(0);
     /* native: the original's placing, from its own camera */
     memset(console_reached, 0, sizeof console_reached);
     console.y = pixels(g.layers[0].scroll_y);
@@ -371,7 +396,7 @@ void PlacementsScroll(void)
 {
     if (rebase_due) {
         rebase_due = 0;
-        place_window();
+        place_window(1);
     }
     scroll_axis(camera_x(), &placing.x, &placing.column_right, &placing.column_left, PlacementsDown);
     scroll_axis(camera_y(), &placing.y, &placing.row_below, &placing.row_above, PlacementsAcross);

@@ -67,13 +67,17 @@ void level_screen_open(void)
         s.beaten[i] = BeatenIs(BeatenListLevel(i));
         c->used = 1;
         c->picture = s.beaten[i] ? pic : fade_of(pic, i);
-        snprintf(c->line1, sizeof c->line1, "STAGE %u-%u", BeatenListPart(i) + 1, BeatenListStage(i) + 1);
+        if (BeatenTitle(BeatenListPart(i), BeatenListStage(i)))
+            snprintf(c->line1, sizeof c->line1, "STAGE %s", BeatenTitle(BeatenListPart(i), BeatenListStage(i)));
+        else
+            snprintf(c->line1, sizeof c->line1, "STAGE %u-%u", BeatenListPart(i) + 1, BeatenListStage(i) + 1);
     }
     memset(&spec, 0, sizeof spec);
     spec.title = "LEVEL SELECT";
     spec.cols = 2;
     spec.rows = 2;
     spec.pages = (BEATEN_LEVELS + PER_PAGE - 1) / PER_PAGE;
+    spec.count = BEATEN_LEVELS;
     spec.pic_w = LEVEL_PICTURE_W;
     spec.pic_h = LEVEL_PICTURE_H;
     spec.cell = cell_of;

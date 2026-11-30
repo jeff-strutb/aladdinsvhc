@@ -9,6 +9,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "game/beaten.h"
 #include "nshvc/nshvc.h"
 #include "system/saves.h"
 #include "system/snapshot.h"
@@ -153,10 +154,10 @@ void saves_capture(SaveCapture *c)
 
 static void caption(SaveInfo *s, int sequence, int stage, const uint8_t *d)
 {
-    if (sequence == 6)
-        snprintf(s->line1, sizeof s->line1, "FINAL LEVEL");
-    else if (sequence == 5 && stage == 3)
-        snprintf(s->line1, sizeof s->line1, "LEVEL 6.4");
+    const char *title = BeatenTitle((unsigned)sequence & 15, (unsigned)stage & 15);
+
+    if (title)
+        snprintf(s->line1, sizeof s->line1, "%s LEVEL", title);
     else
         snprintf(s->line1, sizeof s->line1, "LEVEL %d.%d", (sequence & 15) + 1, (stage & 15) + 1);
     snprintf(s->line2, sizeof s->line2, "TIME %d:%d%d:%d%d", d[5] * 10 + d[4], d[3], d[2], d[1], d[0]);

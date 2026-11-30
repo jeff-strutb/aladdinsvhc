@@ -9,7 +9,7 @@
  * kept). Nothing is ever taller than the original's. A level's view adds the crop rows (LEVEL_CROP, 8) to the shown
  * height, since its picture starts that many rows down; level 2 crops 12, so its picture is 4 rows shorter inside the same
  * view and the engine fits it (video_draw's aspect) with 4 rows of letterbox, whatever the window. A still screen's view is
- * the shown size, at least 256 x 224, with the original's screen centred in it by video_draw.
+ * 224 rows and the window's proportion of them across (at least 256), with the original's screen centred in it by video_draw.
  */
 #include <math.h>
 #include <stdio.h>
@@ -61,8 +61,9 @@ static long even_near(double v)
     return 2 * (long)floor(v / 2.0 + 0.5);
 }
 
-/* the picture shown, in game pixels, from the window's proportion: both even, 0 with no window */
-static void shown_size(int32_t *w, int32_t *h)
+/* the picture shown, in game pixels, from the window's proportion: both even, 0 with no window; `*aspect` the proportion the rule takes
+   (at least 4:3), 0 with none */
+static void shown_size(int32_t *w, int32_t *h, double *aspect)
 {
     nshvc_display d = nshvc_display_info();
     const char *fake = getenv("ALADDIN_VIEW_WINDOW");      /* a developer's setting: WxH, the window's pixels as the rule reads them */
@@ -78,11 +79,13 @@ static void shown_size(int32_t *w, int32_t *h)
         d.height = (int32_t)window_h;
     }
     *w = *h = 0;
+    *aspect = 0;
     if (d.width <= 0 || d.height <= 0)
         return;
     a = (double)d.width / (double)d.height;
     if (a < 4.0 / 3.0)
         a = 4.0 / 3.0;
+    *aspect = a;
     *h = SHOWN_H;
     *w = size_of(even_near(SHOWN_H * a), NARROWEST_W);
 }
@@ -109,6 +112,7 @@ static int set(int32_t w, int32_t h, int square)
 void view_target(int level, int32_t *w, int32_t *h, int *square)
 {
     int32_t sw, sh;
+    double a;
 
     if (forced) {
         *w = forced_w;
@@ -116,7 +120,7 @@ void view_target(int level, int32_t *w, int32_t *h, int *square)
         *square = 1;
         return;
     }
-    shown_size(&sw, &sh);
+    shown_size(&sw, &sh, &a);
     *square = sw != 0;
     if (sw == 0) {
         /* no window (headless), or one with no size now (minimised): the view stays as it is, the original's 256 x 224 where none was chosen */
@@ -127,8 +131,10 @@ void view_target(int level, int32_t *w, int32_t *h, int *square)
         *w = sw;
         *h = sh + LEVEL_CROP;
     } else {
-        *w = size_of(sw, VIEW_ORIGINAL_W);
-        *h = size_of(sh, VIEW_ORIGINAL_H);
+        /* a still screen shows all 224 rows, so its width is the window's proportion of those: 398 at 16:9, 358 at 16:10, 298 at 4:3,
+           and the view fills the window (from 216 rows across it was narrower than the window, and the engine put black at its sides) */
+        *w = size_of(even_near(VIEW_ORIGINAL_H * a), VIEW_ORIGINAL_W);
+        *h = VIEW_ORIGINAL_H;
     }
 }
 

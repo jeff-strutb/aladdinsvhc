@@ -26,6 +26,15 @@ static uint8_t list_part[BEATEN_LEVELS], list_stage[BEATEN_LEVELS], list_level[B
 static uint32_t mask;
 static int loaded;
 
+const char *BeatenTitle(unsigned part, unsigned stage)
+{
+    if (part == 6)
+        return "BONUS";
+    if (part == 5 && stage == 3)
+        return "FINAL";
+    return NULL;
+}
+
 /* The list: from part 0, a part's stages (up to the part's last stage, the level select's own limits) and then the part the
    game's own table says comes next, until the ending. */
 static void list_make(void)

@@ -14,6 +14,9 @@ unsigned BeatenListLevel(unsigned i);       /* the level number of entry i (0 to
 unsigned BeatenListPart(unsigned i);        /* its progress sequence, from 0 */
 unsigned BeatenListStage(unsigned i);       /* its stage in it, from 0 */
 unsigned BeatenListOf(unsigned level);      /* the entry of a level number, or BEATEN_LEVELS when it is not in the list */
+/* the original's own title for a level of the progress, where its select shows one in place of the number (text layouts $5E and $60,
+   read from the ROM: part 6, the carpet ride with Jasmine, "BONUS"; part 5 stage 3, the snake, "FINAL"), or NULL for a numbered one */
+const char *BeatenTitle(unsigned part, unsigned stage);
 
 /* the record */
 int BeatenIs(unsigned level);               /* 1 when the level is beaten */

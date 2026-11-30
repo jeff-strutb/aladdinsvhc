@@ -12,7 +12,7 @@
 
 #define PART_LAST 6                 /* the last part (its text a title) */
 #define LAYOUT_LAST_PART 0x5E
-#define LAYOUT_PART_5_STAGE_3 0x60  /* part 5 stage 3, shown as "6.4" */
+#define LAYOUT_PART_5_STAGE_3 0x60  /* part 5 stage 3: its title, "FINAL" in the ROM */
 #define NUMBER_AT 0x20D             /* the level's number in the text map: row 16 from column 13: a space,
                                        the part, '.', the stage, a space (words, attribute $20) */
 #define TILE_DIGIT_1 0x2031         /* '1': the part and stage are shown from 1 */

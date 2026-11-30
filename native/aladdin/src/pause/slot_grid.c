@@ -53,6 +53,8 @@ static struct {
 
 static int per_page(void) { return m.spec.cols * m.spec.rows; }
 static int page(void) { return m.v.sel / per_page(); }
+/* the last cell there is */
+static int last_cell(void) { return m.spec.count > 0 ? m.spec.count - 1 : m.spec.pages * per_page() - 1; }
 
 /* cell place n of the page: the frame's box in game pixels */
 static void box_of(int n, int *x, int *y, int *w, int *h)
@@ -142,9 +144,12 @@ static void draw_dynamic(uint32_t *px, int d)
     char buf[40];
 
     for (n = 0; n < per; n++) {
-        const SlotCell *c = m.spec.cell(m.spec.ctx, first + n);
+        const SlotCell *c;
         int x, y, w, h, sel = first + n == m.v.sel;
 
+        if (first + n > last_cell())
+            break;
+        c = m.spec.cell(m.spec.ctx, first + n);
         box_of(n, &x, &y, &w, &h);
         menu_art_box(px, d, x, y, w, h, sel);
         if (c->used && c->picture)
@@ -255,6 +260,14 @@ static void turn(int by)
     m.v.sel = pg * per + n;
 }
 
+/* the page turned by a page key or the page line: to the last cell there is when its place on the new page has none */
+static void turn_page(int by)
+{
+    turn(by);
+    if (m.v.sel > last_cell())
+        m.v.sel = last_cell();
+}
+
 static int cell_at(float x, float y)
 {
     int n, bx, by, bw, bh;
@@ -262,7 +275,7 @@ static int cell_at(float x, float y)
     for (n = 0; n < per_page(); n++) {
         box_of(n, &bx, &by, &bw, &bh);
         if (x >= bx && x < bx + bw && y >= by && y < by + bh + CAPTION_H - 2)
-            return page() * per_page() + n;
+            return page() * per_page() + n <= last_cell() ? page() * per_page() + n : -1;
     }
     return -1;
 }
@@ -340,15 +353,15 @@ SlotResult slot_grid_update(const nshvc_input *in)
             return ev(SLOT_CHOSEN, c, 0);
         }
         if (m.spec.pages > 1 && cy >= PAGE_Y - 4 && cy < PAGE_Y + 12) {
-            if (cx < MENU_W / 2 - 40) { turn(-1); sound(); }
-            else if (cx >= MENU_W / 2 + 40) { turn(1); sound(); }
+            if (cx < MENU_W / 2 - 40) { turn_page(-1); sound(); }
+            else if (cx >= MENU_W / 2 + 40) { turn_page(1); sound(); }
         }
         return ev(SLOT_NONE, -1, 0);
     }
-    if (k->prev && m.spec.pages > 1) { turn(-1); sound(); }
-    else if (k->next && m.spec.pages > 1) { turn(1); sound(); }
+    if (k->prev && m.spec.pages > 1) { turn_page(-1); sound(); }
+    else if (k->next && m.spec.pages > 1) { turn_page(1); sound(); }
     else if (dir) {
-        int n = m.v.sel % per_page(), col = n % m.spec.cols, row = n / m.spec.cols;
+        int n = m.v.sel % per_page(), col = n % m.spec.cols, row = n / m.spec.cols, was = m.v.sel;
 
         if (dir & PAD_LEFT) {
             if (col > 0) m.v.sel--;
@@ -364,6 +377,13 @@ SlotResult slot_grid_update(const nshvc_input *in)
         } else {
             if (row == m.spec.rows - 1) return ev(SLOT_NONE, -1, 0);
             m.v.sel += m.spec.cols;
+        }
+        if (m.v.sel > last_cell()) {
+            if (page() == was / per_page()) {   /* a move on the page to a place with no cell: none */
+                m.v.sel = was;
+                return ev(SLOT_NONE, -1, 0);
+            }
+            m.v.sel = last_cell();              /* off the page's side onto a short last page: its last cell */
         }
         sound();
     } else if (k->confirm) {
