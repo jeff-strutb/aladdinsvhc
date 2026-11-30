@@ -141,8 +141,9 @@ void saves_capture(SaveCapture *c)
             c->pic[i] = 0xFF000000u;
         return;
     }
-    px = (int)view_pos((uint16_t)(g.actors[0].x >> 8)) - (int)(uint16_t)(g.layers[0].scroll_x >> 8);
-    py = (int)(uint16_t)(g.actors[0].y >> 8) - (int)(uint16_t)(g.layers[0].scroll_y >> 8) - SAVE_CROP_LIFT;
+    /* the game's picture is the whole view: the original's screen sits view.dx, view.dy into it */
+    px = (int)view_pos((uint16_t)(g.actors[0].x >> 8)) - (int)(uint16_t)(g.layers[0].scroll_x >> 8) + (int)view.dx;
+    py = (int)(uint16_t)(g.actors[0].y >> 8) - (int)(uint16_t)(g.layers[0].scroll_y >> 8) + (int)view.dy - SAVE_CROP_LIFT;
     if (px < 0 || px >= w || py < 0 || py >= h)
         px = w / 2, py = h / 2;
     saves_crop(pic, w, h, px, py, c->pic);

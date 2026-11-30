@@ -187,6 +187,7 @@ void CameraStopAcross(void);                /* 81:CA84 */
 void CameraStopUpDown(void);                /* 81:CADA */
 void ActorYHistoryPush(const Actor *a);     /* 84:8EBD */
 int RiserFuture(int16_t *out, int n);       /* the riser's next n heights as a copy of it flies on (actor/kind88.c; native only) */
+int16_t line_history_floor_height(int32_t c);   /* a wide view's floor height left or right of the original's screen, as drawn (line_history.c; native only) */
 #define ARENA11_X 0x0200            /* level $11's arena: the view's x kind $81 locks it at (arena_maps.c) */
 void LineHistoryClear(void);                /* level $11's heights list made all 0, as its row (line_history.c) */
 uint16_t RandomFromList(uint8_t list);      /* 81:AE8A: an entry (low byte) and the byte after it */

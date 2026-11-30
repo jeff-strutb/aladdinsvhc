@@ -34,6 +34,18 @@
 #define OUT_OF_GROUND_RISE 0x000F   /* ActorOutOfGround tests the actor this far above the surface */
 
 static uint16_t pixels_of(uint32_t v) { return (uint16_t)(v >> 8); }
+
+/* the screen map place of a point: its x and y high bytes plus one (one screen each way), the low 5 and 4 bits (TileAt) */
+static uint16_t screen_place_of(uint16_t x, uint16_t y)
+{
+    return (uint16_t)(((((x >> 8) + 1) & 0x1F) << 1) | ((((y >> 8) + 1) & 0x0F) << 6));
+}
+
+/* the point's screen map place has no screen (an empty place) */
+static int in_empty_place(uint16_t x, uint16_t y)
+{
+    return (g.screen_map.places[screen_place_of(x, y) / 2] & SCREEN_EMPTY) != 0;
+}
 static uint32_t pixels_set(uint32_t v, uint16_t px) { return (v & 0xFFu) | (uint32_t)px << 8; }
 
 static uint16_t probe_of(const Actor *a, uint16_t at)
@@ -112,17 +124,19 @@ static uint8_t TileAtPlace(MapPoint *p, uint16_t place)
     uint16_t at = (uint16_t)(place + p->screen_tiles);
     uint16_t metatile;
 
-    if (p->fill) {
-        /* past the layout's right end or left of its start in a wide view (no original): the tile the fill drew there, the one whose top is
-           p->surface_y at p->x (TileAt's tile, or SurfaceHeightOver's above it); where it drew none, an empty tile */
-        if (level_maps_field_cell(p->x, p->surface_y, &p->word) != 1) {
-            p->word = 0;
-            p->behaviour = 0;
-            p->mirrored = 0;
-            p->kind = TILE_KIND_EMPTY;
-            return p->kind;
-        }
-    } else
+    /* in a wide view (no original), past the layout's right end, left of its start or in an empty place of it: the tile the fill drew
+       there, the one whose top is p->surface_y at p->x (TileAt's tile, or SurfaceHeightOver's above it); where it drew none, an empty
+       tile; a tile above that is in one of the layout's screens, the original's */
+    int drawn = p->fill ? level_maps_field_cell(p->x, p->surface_y, in_empty_place(p->x, p->surface_y), &p->word) : 0;
+
+    if (drawn == 2) {
+        p->word = 0;
+        p->behaviour = 0;
+        p->mirrored = 0;
+        p->kind = TILE_KIND_EMPTY;
+        return p->kind;
+    }
+    if (!drawn)
         p->word = g.level_tiles[at / 2];
     metatile = (uint16_t)(p->word >> 3);
     if (metatile < sizeof g.tile_behaviour) {
@@ -165,12 +179,12 @@ uint8_t TileAt(const Actor *a, MapPoint *p)
         p->kind = TILE_KIND_EMPTY;
         return TILE_KIND_EMPTY;
     }
-    p->screen_place = (uint16_t)(((((p->x >> 8) + 1) & 0x1F) << 1) | ((((p->y >> 8) + 1) & 0x0F) << 6));
+    p->screen_place = screen_place_of(p->x, p->y);
     p->surface_y = (uint16_t)(p->y & 0xFFF0);
     tiles = g.screen_map.places[p->screen_place / 2];
     p->screen_tiles = (tiles & SCREEN_EMPTY) ? 0 : tiles;
     p->tile_place = (uint16_t)(((p->x >> 3) & 0x001E) | ((p->y << 1) & TILE_ROWS_MASK));
-    p->fill = level_maps_field_cell(p->x, p->surface_y, &p->word) != 0;     /* 0 at 256 x 224: the original's lookup */
+    p->fill = level_maps_field_cell(p->x, p->surface_y, (tiles & SCREEN_EMPTY) != 0, &p->word) != 0;     /* 0 at 256 x 224: the original's lookup */
     return TileAtPlace(p, p->tile_place);
 }
 

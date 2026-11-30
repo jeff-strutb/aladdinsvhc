@@ -84,6 +84,34 @@ void ActorYHistoryPush(const Actor *a)
 static int32_t floordiv8(int32_t v) { return v >= 0 ? v / 8 : -((-v + 7) / 8); }
 
 /*
+ * line_history_floor_height (native only): the floor's height (y less 256) at column c of the floor line (the original's x less
+ * $200, over 8 pixels) left of the original's screen (c < 0) or right of it (c > 31), for a wide view's collision
+ * (ActorClampAboveFloor): the height the picture draws there (Jeff, 2026-11-29: "match the drawn wave"). The picture is the
+ * update before's (between.h) and the riser pushes before the clamp reads, so the row's word c now is what the picture shows at
+ * column c (o - 1 = c - 1 there, one push ago), as within the original's screen; past it the same relation: right, the older
+ * heights (while the row's last entry is on, else the newest); left, the riser's next heights as the picture's RiserFuture made
+ * them an update ago (column -k reads the (k - 2)-th next now; -1 the newest), past those that can be known the last known one.
+ * Checked against the picture (p5-3 at 512 and 768, walking right and left from the fight's start): 4240 of 4240 frames the same.
+ */
+int16_t line_history_floor_height(int32_t c)
+{
+    if (c > 31) {
+        if (!(g.text_map[HISTORY_AT + HISTORY_WORDS - 1] & BG2_OFFSETS))
+            return floor_heights[0];
+        return floor_heights[c < FLOOR_HEIGHTS ? c : FLOOR_HEIGHTS - 1];
+    }
+    if (c >= -1 || !(g.text_map[HISTORY_AT] & BG2_OFFSETS))
+        return floor_heights[0];
+    {
+        static int16_t future[TABLE_W];
+        int32_t k = -c - 2;
+        int nf = RiserFuture(future, k + 1 < TABLE_W ? (int)k + 1 : TABLE_W);
+
+        return nf ? future[k < nf ? k : nf - 1] : floor_heights[0];
+    }
+}
+
+/*
  * line_history_offsets: on level $11, BG2's layer `l` (its scroll already in the map's terms, video.c draw_layers) is
  * given the table of its offsets; `orig_x` is BG2's x as the original sends it, `bg3_x` BG3's; the map BG2 draws has
  * the level's top at `margin_y` and is `tall` pixels high. Offset column c of the

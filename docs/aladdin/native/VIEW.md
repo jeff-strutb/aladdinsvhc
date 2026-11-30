@@ -543,6 +543,21 @@ Results: level $08's right end goes on as the platform; $0F's right shows the ar
 
 **Where this leaves the method.** The margins are made from whole metatiles chosen by which pairs the level has; several rules added today (holes, exact bands kept, the rows beside empty places) mended specific faults and hold on every level; the three sides left ($08's left, $0D's right and $0C's left at ultrawide) need the choice itself made by the picture, and doing that inside the present methods moved as many sides the wrong way as the right. The next design is the method that does it from the start: quilting whose overlap cost is the pixels (the strip's overlap columns against those already placed, compared pixel by pixel, the seam cut through the overlap where the pixels differ least), as image quilting does, in place of cell equality and pair counts.
 
+**The empty places came back blank, mended (Jeff's picture of level `$05`'s start, 2026-11-29: "that sheer straight line difference
+looks very unnatural").** The exact bands kept (above, later the same day) made the quilt leave every row the side's exact search marked
+exact, and past empty places that search finds the blank edge repeating, so every such row counted as exact and the empty places' groups
+were left blank: the backdrop alone showed there, cut straight at the first column of art. The quilt now leaves an exact band only on a
+side with no empty place at its edge (`quilt_side`, `q_k`). Measured (map dumps of all 19 levels at 512 and 768, before and after): the
+play field changes in levels `$02` (the brick wall beside an empty place), `$04` (the gold room's left) and `$05` (the cave, its ledge
+and the water), every backdrop and every other level the same. The quilt's strips for `$05`'s left columns at 768 came from where the
+cave goes 8 rows deeper, so the water stopped (Jeff: "scenery is good but water gets cut off"), and a strip left a piece of ledge floating: hand
+margins (5.t) lay the water and repeat the quilt's cave past it, as Jeff chose.
+**Collision there is the picture's:** in a wide view a point in an empty place of the layout reads the cell the fill drew there
+(`TileAt`, `level_maps_field_cell`), an empty tile where it drew none; before, the original's lookup read the empty place as the first
+screen's tiles, invisible ground under the water (he stood at y 488 at 512 there; now he falls into the drawn water and loses the life,
+as in the level). Checked: 256 x 224, `same.sh` boot and every play identical to the build before; 512 x 224, `wide.sh` 21 runs ok, 0
+triggers past their limits.
+
 ### 5.t Margins chosen by hand (2026-11-24)
 
 Jeff (2026-11-24): "you're welcome to build things by hand where an 'algorithm' doesn't solve it for you." Three sides the methods could not make look right (the cell pairs choose them, and those sides are the best by the pairs) have their margin columns named by hand, from the levels' pictures (`hand_margins` in `level_fill.c`): margin column d (1 next to the edge) is the level's column first + step x d (or that, round a period), whole columns, in the rows whose edge cell is art; play field only, wide views only, laid last; the level's own art in its own order.
@@ -560,6 +575,7 @@ Added the same day (the table now names the layer and may name rows):
 |---|---|---|---|
 | $0A (4-3) | backdrop, left | 11, 10, ..., 0, then again | the backdrop's screen is 16 columns but its art (clouds, ornament bands, pillars) is columns 0 to 11, cut straight at both ends and made to go on from 11 into 0; 12 to 15 are plain sky. Going round 12, not 16: no 4 columns of sky beside a cloud and a band cut straight by the shaft's left wall (Jeff's picture) |
 | $06 (3-1) | play field, left, rows 0-11 | 1, 0, then again | the level begins inside a hollow tree whose lit interior (rock ceiling, roots, ledge) is a texture about a column wide; the margin had see-through cells there, showing the backdrop's flowing lava band as a flat-edged block against the trunk (dark in the fade-in: Jeff's "black horizontal gaps"); rows 12 on (a half lava mound at the edge) are left to the methods |
+| $05 (2-2) | play field, left, past the empty place (inset 16): rows 26-47; and rows 16-25 past the quilt's 17 columns nearest the art (keep 17) | rows 26-47: 17, 16, then again; rows 16-25: the quilt's own columns -1 to 7, again and again (repeat, every 9) | Jeff, 2026-11-29, over five pictures: the quilt's cave nearest the art is right ("the rock was all natural"), but its strips cut the water off, one left a crystal ledge piece floating in the row above the water, and wider than 768 more strips showed cut ledges and blocks of ceiling crystal. The water and the row of cave over it go on from column 16's own 2-column repeat. Past the 17 columns (the same at every width from 768) the cave repeats columns -1 to 7: the block from -1 with no ledge and no see-through cell whose join with itself changes least (summed pixel difference of the two edge columns 4444; -1 to 12: 9887; the level's own joins: median 2160). Tried and shown first: the level's columns 59 down from the art (the V-shaped pillar; its right side is open beside the rock, which showed the rock's straight edge), 56 and 53 (rock against rock, the join still a straight line), and 86 down past the quilt (that cave's water is 9 rows lower). Entries may begin past an empty place (`inset`), leave the first columns as made (`keep`) and repeat the margin's own columns (`repeat`) |
 
 Checked in the game's pictures at 398 ($0A in the shaft and at its top: the band and the cloud run on to the wall; $06's start, each update of the fade-in and after: no block, the roots run on) and 796 ($06).
 
@@ -782,6 +798,23 @@ the build before against the build after): at 768 all 180 pictures differ, at 39
 the boundary of the first two columns the band's top (rows, its art continuous there) jumped by up to 24 (mean 15.0) at 768
 before and by at most 2 (mean 0.63) after, as at the next boundary (at most 2, mean 0.63); at 398 at most 1 both (the strip
 was near its neighbour over this stretch). 256 x 224 (with sprites, 5150-5419): 270 pictures, 0 differ.
+
+**His floor past the original's screen (GitHub issue #2; Jeff, 2026-11-29: "match the drawn wave").** Aladdin stands on the
+floor line through `PlayerClampAboveFloor` (84:8EF7, from the riser's wait routine): `ActorClampAboveFloor` reads the row's word
+for his x, `((x - $200) >> 3) & 31`, and nothing left of $200. With his walls at the view's edges he walked past the original's
+screen: right of $2FF the column wrapped to newer heights than the picture drew there, and left of $200 he had no floor at all
+(he fell through the drawn wave). Now, in a wide view, the floor at column c past the row's 32 is the height the picture draws
+there (`line_history_floor_height`): right, the older heights the wave continues with; left, the riser's next heights
+(`RiserFuture`), as the picture shows them; column 0 ($200-$207, left of his wall at 256 x 224) reads word 1, as the picture
+draws it (the console's first column takes no entry: the newest height). `PlayerClampAboveFloor` holds him at any x in a wide
+view. The same floor serves kind $A1's bounces. At 256 x 224 every test is the original's.
+Checked against the picture (a probe, since removed: the clamp's height for him against the BG2 entry the next picture gives
+his column, frames where his column did not change between them): p5-3's keys to the fight's start, then held right or left with
+jumps to update 6400, at 512 and 768: 4240 of 4240 frames the same (inside the screen 1437, column 0 27, right 1330, left 1446).
+He rides the wave where it dips: at 768, held left at x 272 (column -30), the drawn height went from +20 to -32 and carried him
+to y $B8, where the original's fall test (`PlayerFallCheck`) hurt him, as the same dip does within the screen when it gets there.
+256 x 224: `same.sh` boot and every play identical to the build before (21 of 21); 512 x 224: `wide.sh` 21 runs ok, 0 triggers past
+their limits.
 
 ## Level $11's arena: the fight's floor across a wide view (2026-11-23)
 
