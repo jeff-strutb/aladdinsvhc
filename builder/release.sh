@@ -51,6 +51,15 @@ Aladdin Builder makes a native build of **Aladdin** (Super Nintendo, 1993) from 
 
 The game's data is copyrighted, so the builder does not include it: you provide your ROM, the builder checks it by MD5, takes the data the game reads from it (the ROM's code is not used: the C stands for it), has the game make its level select's pictures from that data, and produces a game that runs on its own. The ROM is not needed once the build is done.
 
+### New in 1.02
+- **No slow motion after the ending**: a new game started after the credits runs at full speed.
+- **Widescreen**: a level ends wherever Aladdin lands past its exit, not only on the exit's spot; he can walk into the level's art left of its start; the snake fight's floor holds him where it is drawn, past Jafar too; level 5's cave and water reach the view's edge; still screens such as the ending's spin fill 16:9 and 16:10 screens with no bars at the sides.
+- **Beaten enemies stay beaten** when you switch between a window and full screen.
+- **Save pictures** are centred on Aladdin in a wide view.
+- **Level names**: the carpet ride with Jasmine is "BONUS" and the snake fight "FINAL", the original's own names, in the save menu and the level select; the level select's last page has no empty slot.
+- **The mouse pointer** hides after 2 seconds still over the game's window, and comes back when you move it.
+- **Linux**: when the game cannot play sound it says why in the terminal (for example a missing `pipewire-alsa` or `pulseaudio-alsa`) instead of staying silent.
+
 ### New in 1.01
 - **The snake fight's floor**: in a wide view the strip at the far left edge moves with the rest of the wave instead of out of step with it.
 
