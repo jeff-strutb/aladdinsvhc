@@ -51,6 +51,9 @@ Aladdin Builder makes a native build of **Aladdin** (Super Nintendo, 1993) from 
 
 The game's data is copyrighted, so the builder does not include it: you provide your ROM, the builder checks it by MD5, takes the data the game reads from it (the ROM's code is not used: the C stands for it), has the game make its level select's pictures from that data, and produces a game that runs on its own. The ROM is not needed once the build is done.
 
+### New in 1.04
+- **The pause menu's controls are a plain list** in place of the controller picture: each thing you can do (move, look up, crouch, jump, dash, throw, hover, open the menu) with its key and its controller button side by side. Choose a key or a button to change it: a key's place takes only a key, a button's only a controller button.
+
 ### New in 1.03
 - **Widescreen**: at the left edge of level 2-1's gold room, the cave overhang and the gold piles now carry on into the wide view instead of being cut off in straight lines.
 
