@@ -3,18 +3,15 @@
  *
  * The text is the game's 8 x 8 text tiles (unpack set 1, the options screen's; a tile's number is the character's ASCII)
  * and the hand is the options screen's cursor (tiles $7E, $02-$04, $12-$14), coloured with the palettes that screen loads
- * (set $08: the gold of its items, the cream, the pink of its title, the glove's blue). The frame is drawn from the gold's
- * colours. The controller is pad_art.c's.
+ * (set $08: the gold of its items, the cream, the pink of its title, the glove's blue). The frame, the controls list's bars
+ * and its cells are drawn from the gold's colours.
  */
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
 
 #include "data/data.h"
-#include "input/controls.h"
 #include "pause/menu_art.h"
-#include "pause/pause_art.h"
-#include "system/system.h"
 
 #define FONT_BYTES 4096                 /* the text tiles: 256 of 16 bytes, 2 bits a pixel */
 #define FONT_SET 1                      /* the unpack set the options screen puts at $5000 */
@@ -26,28 +23,19 @@ static uint8_t font[FONT_BYTES];
 static uint32_t colour[4][4];           /* [palette][pixel value]; 0 is see-through */
 static int ready;
 
-const MenuTag menu_tags[MENU_TAGS] = {
-    { 0, 0, 10, "L" }, { 0, 1, 4, "UP" }, { 0, 2, 6, "LEFT" }, { 0, 3, 7, "RIGHT" }, { 0, 4, 5, "DOWN" },
-    { 0, 5, 2, "SELECT" },
-    { 1, 0, 11, "R" }, { 1, 1, 9, "X" }, { 1, 2, 1, "Y" }, { 1, 3, 8, "A" }, { 1, 4, 0, "B" }, { 1, 5, 3, "START" },
-};
-
-/* each button's spot on the controller: Stunt Race FX's (its panel's points, its drawing at 0.3645 of them about
-   (320, 190)) put back in the drawing's own pixels, and its reach there */
-#define SRFX_K 0.3645f
-static const struct { float x, y, r; } spots[MENU_TAGS] = {
-    { 228.9f, 124.8f, 10 }, { 227.9f, 173.1f, 7 }, { 211.1f, 189.8f, 7 }, { 244.4f, 189.8f, 7 }, { 227.9f, 206.4f, 7 },
-    { 297.6f, 201.0f, 8 }, { 411.3f, 124.8f, 10 }, { 407.7f, 163.6f, 10.5f }, { 383.3f, 188.2f, 10.5f },
-    { 437.2f, 191.1f, 10.5f }, { 412.6f, 215.9f, 10.5f }, { 332.3f, 201.0f, 8 },
-};
-
-#define PAD_K 0.2f                      /* game pixels a drawing pixel: the controller is 200 x 120 */
-#define PAD_CX 176.0f
-#define PAD_CY 117.0f
-#define TAG_W 76
-#define TAG_H 26
-#define TAG_X(right) ((right) ? MENU_W - 6 - TAG_W : 6)
-#define TAG_Y(row) (34 + 28 * (row))
+/* the controls list: a heading line, then a row for each action, its name at the left and its cells at the right (the
+   key's, where listed, then the controller button's), the chosen row lit across the list and its chosen cell framed */
+#define LIST_X 20
+#define LIST_W (MENU_W - 2 * LIST_X)
+#define HEAD_Y 38
+#define ROW_Y(r) (50 + 16 * (r))
+#define ROW_H 16
+#define ACTION_X 32
+#define CELL_W 84
+#define CELL_H 14
+#define CELL_X(col) ((col) == MENU_COL_KEY ? 152 : 244)
+#define ROW_LIT 0xFF3A2010u             /* the chosen row's bar */
+#define CELL_FILL 0xFF100804u
 #define HINT_Y 208
 #define ITEM_Y(row) (226 + 17 * (row))
 #define ITEM_HAND_X(col) ((col) ? 190 : 34)
@@ -134,6 +122,7 @@ static int font_tile(int ch)
     case '\'': return 0x23;
     case '!': return 0x24;
     case '?': return 0x25;
+    case ';': return 0x26;
     case ':': return 0x27;
     case ',': return 0x28;
     case '.': return 0x29;
@@ -171,13 +160,6 @@ static void hand(Art *a, int x, int y)
     tile(a, 0x12, PAL_GOLD, x, y + 16, 1);
     tile(a, 0x13, PAL_GLOVE, x + 8, y + 16, 1);
     tile(a, 0x14, PAL_GLOVE, x + 16, y + 16, 1);
-}
-
-static void spot_place(int i, float *x, float *y, float *r)
-{
-    *x = PAD_CX + ((spots[i].x - 320) / SRFX_K) * PAD_K;
-    *y = PAD_CY + ((spots[i].y - 190) / SRFX_K) * PAD_K;
-    *r = spots[i].r / SRFX_K * PAD_K;
 }
 
 /* ---- the frame ---- */
@@ -255,54 +237,24 @@ void menu_art_blit(uint32_t *px, int d, int x, int y, const uint32_t *src, int w
 void menu_art_static(uint32_t *px, int d)
 {
     Art a = { px, d };
-    uint32_t dark, mid;
-    int i;
 
     menu_art_panel(px, d, "PAUSED");
-    dark = colour[PAL_GOLD][3], mid = colour[PAL_GOLD][2];
-    rect(&a, 20, 203, MENU_W - 40, 1, dark);
-    rect(&a, 20, 204, MENU_W - 40, 1, mid);
-    pad_draw(px, MENU_W * d, MENU_H * d, (float)d, PAD_K, PAD_CX, PAD_CY);
-    for (i = 0; i < MENU_TAGS; i++) {   /* a line from each tag to its button: to its edge for a face button, to a dot on the rest */
-        float sx, sy, sr, ex = menu_tags[i].right ? (float)TAG_X(1) : (float)(TAG_X(0) + TAG_W);
-        float ey = (float)(TAG_Y(menu_tags[i].row) + TAG_H / 2), dx, dy, l, end;
-        int face = (controls_buttons[menu_tags[i].button] & (PAD_A | PAD_B | PAD_X | PAD_Y)) != 0, n, k;
-
-        spot_place(i, &sx, &sy, &sr);
-        dx = sx - ex;
-        dy = sy - ey;
-        l = hypotf(dx, dy);
-        end = face ? sr : 0;
-        n = (int)(l - end);
-        for (k = 0; k <= n; k++)
-            dot(&a, (int)(ex + dx / l * (float)k), (int)(ey + dy / l * (float)k), mid);
-        if (!face)
-            rect(&a, (int)sx - 1, (int)sy - 1, 3, 3, mid);
-    }
+    rect(&a, 20, 203, MENU_W - 40, 1, colour[PAL_GOLD][3]);
+    rect(&a, 20, 204, MENU_W - 40, 1, colour[PAL_GOLD][2]);
 }
 
 /* ---- the dynamic picture ---- */
 
-static void line_dots(Art *a, float x0, float y0, float x1, float y1, uint32_t c)
+/* a row's cell at (x, y): framed in the gold's dark, or its light and mid when chosen, its text centred */
+static void cell(Art *a, int x, int y, const char *s, int pal, int on)
 {
-    float l = hypotf(x1 - x0, y1 - y0);
-    int n = (int)l, i;
+    int in = on ? 2 : 1;
 
-    for (i = 0; i < n; i += 2)
-        dot(a, (int)(x0 + (x1 - x0) * (float)i / l), (int)(y0 + (y1 - y0) * (float)i / l), c);
-}
-
-static void ring(Art *a, float cx, float cy, float r, uint32_t c)
-{
-    int x, y;
-
-    for (y = (int)(cy - r - 2); y <= (int)(cy + r + 2); y++)
-        for (x = (int)(cx - r - 2); x <= (int)(cx + r + 2); x++) {
-            float dd = hypotf((float)x + 0.5f - cx, (float)y + 0.5f - cy);
-
-            if (dd >= r && dd < r + 1.6f)
-                dot(a, x, y, c);
-        }
+    rect(a, x, y, CELL_W, CELL_H, on ? colour[PAL_GOLD][1] : colour[PAL_GOLD][3]);
+    if (on)
+        rect(a, x + 1, y + 1, CELL_W - 2, CELL_H - 2, colour[PAL_GOLD][2]);
+    rect(a, x + in, y + in, CELL_W - 2 * in, CELL_H - 2 * in, CELL_FILL);
+    text(a, s, pal, x + (CELL_W - text_w(s)) / 2, y + (CELL_H - 8) / 2, 1);
 }
 
 static void item_text(int item, const MenuView *v, char *out, size_t n)
@@ -327,32 +279,29 @@ static void item_place(int item, int *col, int *row)
 void menu_art_dynamic(uint32_t *px, int d, const MenuView *v)
 {
     Art a = { px, d };
-    uint32_t dark, mid, light;
     char buf[24];
-    int i;
+    int i, c, first = v->keys ? MENU_COL_KEY : MENU_COL_CTL;
 
     menu_art_start();
-    dark = colour[PAL_GOLD][3], mid = colour[PAL_GOLD][2], light = colour[PAL_GOLD][1];
-    for (i = 0; i < MENU_TAGS; i++) {
-        int x = TAG_X(menu_tags[i].right), y = TAG_Y(menu_tags[i].row), on = v->chosen == i;
-        const char *lab = v->asking == i ? "PRESS" : v->label[i];
+    text(&a, "ACTION", PAL_PINK, ACTION_X, HEAD_Y, 1);
+    for (c = first; c <= MENU_COL_CTL; c++) {
+        const char *h = c == MENU_COL_KEY ? "KEY" : "BUTTON";
 
-        rect(&a, x, y, TAG_W, TAG_H, on ? 0xFF3A2010u : 0xB0000000u);
-        frame(&a, x, y, TAG_W, TAG_H, dark, on ? light : mid, on ? light : dark);
-        rect(&a, x + 3, y + 3, TAG_W - 6, TAG_H - 6, on ? 0xFF3A2010u : 0xFF100804u);
-        text(&a, v->action[i], PAL_GOLD, x + (TAG_W - text_w(v->action[i])) / 2, y + 5, 1);
-        text(&a, lab, PAL_CREAM, x + (TAG_W - text_w(lab)) / 2, y + 14, 1);
+        text(&a, h, PAL_PINK, CELL_X(c) + (CELL_W - text_w(h)) / 2, HEAD_Y, 1);
     }
-    if (v->chosen < MENU_TAGS) {
-        float sx, sy, sr, ex, ey;
-        int right = menu_tags[v->chosen].right, row = menu_tags[v->chosen].row;
+    rect(&a, LIST_X, ROW_Y(0) - 3, LIST_W, 1, colour[PAL_GOLD][3]);
+    for (i = 0; i < v->rows && i < MENU_ROWS; i++) {
+        int y = ROW_Y(i), on = v->chosen == i;
 
-        spot_place(v->chosen, &sx, &sy, &sr);
-        ex = right ? (float)TAG_X(1) : (float)(TAG_X(0) + TAG_W);
-        ey = (float)(TAG_Y(row) + TAG_H / 2);
-        line_dots(&a, ex, ey, sx, sy, light);
-        ring(&a, sx, sy, sr + 2.0f, light);
-        ring(&a, sx, sy, sr + 3.6f, mid);
+        if (on)
+            rect(&a, LIST_X, y, LIST_W, ROW_H, ROW_LIT);
+        text(&a, v->action[i], on ? PAL_CREAM : PAL_GOLD, ACTION_X, y + (ROW_H - 8) / 2, 1);
+        for (c = first; c <= MENU_COL_CTL; c++) {
+            int asked = v->asking == i && v->col == c;
+
+            cell(&a, CELL_X(c), y + (ROW_H - CELL_H) / 2, asked ? "PRESS" : c == MENU_COL_KEY ? v->key[i] : v->ctl[i],
+                 asked ? PAL_PINK : PAL_CREAM, on && v->col == c);
+        }
     }
     text(&a, v->hint, PAL_CREAM, (MENU_W - text_w(v->hint)) / 2, HINT_Y, 1);
     for (i = MENU_RESUME; i < MENU_ITEMS; i++) {
@@ -368,35 +317,28 @@ void menu_art_dynamic(uint32_t *px, int d, const MenuView *v)
     }
 }
 
-int menu_art_item_at(float x, float y, int full_offered)
+int menu_art_item_at(float x, float y, int rows, int keys, int full_offered, int *col)
 {
-    int i, best = -1;
-    float bd = 0;
+    int i;
 
+    *col = MENU_COL_CTL;
     for (i = MENU_RESUME; i < MENU_ITEMS; i++) {
-        int col, row;
+        int c, r;
 
         if (i == MENU_FULL && !full_offered)
             continue;
-        item_place(i, &col, &row);
-        if (x >= ITEM_HAND_X(col) && x < ITEM_HAND_X(col) + ITEM_W && y >= ITEM_Y(row) - 8 && y < ITEM_Y(row) - 8 + ITEM_H + 2)
+        item_place(i, &c, &r);
+        if (x >= ITEM_HAND_X(c) && x < ITEM_HAND_X(c) + ITEM_W && y >= ITEM_Y(r) - 8 && y < ITEM_Y(r) - 8 + ITEM_H + 2)
             return i;
     }
-    for (i = 0; i < MENU_TAGS; i++) {
-        int tx = TAG_X(menu_tags[i].right), ty = TAG_Y(menu_tags[i].row);
-
-        if (x >= tx && x < tx + TAG_W && y >= ty && y < ty + TAG_H)
+    if (x < LIST_X || x >= LIST_X + LIST_W || y < ROW_Y(0))
+        return -1;
+    for (i = 0; i < rows && i < MENU_ROWS; i++)
+        if (y < ROW_Y(i) + ROW_H) {
+            /* the key's cell from the left edge to half way between the two cells */
+            if (keys && x * 2 < CELL_X(MENU_COL_KEY) + CELL_W + CELL_X(MENU_COL_CTL))
+                *col = MENU_COL_KEY;
             return i;
-    }
-    for (i = 0; i < MENU_TAGS; i++) {   /* a button on the controller: the nearest within its ring */
-        float sx, sy, sr, dd;
-
-        spot_place(i, &sx, &sy, &sr);
-        dd = hypotf(x - sx, y - sy);
-        if (dd <= sr + 2.0f && (best < 0 || dd < bd)) {
-            best = i;
-            bd = dd;
         }
-    }
-    return best;
+    return -1;
 }

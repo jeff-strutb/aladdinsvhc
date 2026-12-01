@@ -1,17 +1,20 @@
 /*
  * menu.c: the pause menu (menu.h).
  *
- * Items: the twelve pad buttons (each shows its key, or its controller button when a controller was the last used; chosen,
- * it asks for the next key or controller button, which it takes, the button that had it taking the old one), RESUME,
- * DEFAULTS (the game's own keys and buttons), FULL SCREEN (full screen or a window, kept in the settings) and QUIT (asks
- * once more, saves the settings and ends the run through the engine). The menu's input is its own and never goes through
- * the bindings (controls_menu_read): the arrows, d-pad or stick move, Enter or the controller's Start chooses, Escape or
- * the controller's Back resumes; a click of the pointer chooses what it is on and presses it. A button chosen listens only
- * once what chose it has been let go; Escape, the controller's Back or a click cancels the listening (so the controller's
- * Back cannot be given to a button; Select keeps it). Buttons held as the menu shuts reach the game only once let go.
+ * Items: the controls list, a row for each thing the pad does in the game (the directions, the four actions, Start: the
+ * buttons that do nothing are not listed), each with its key and its controller button where the platform has a keyboard
+ * (Windows, macOS, Linux) and its controller button alone elsewhere (controls_keys_listed); a cell chosen asks for the
+ * next key (the key's cell) or controller button (the button's), which it takes, the button that had it taking the old
+ * one. Then RESUME, DEFAULTS (the game's own keys and buttons), FULL SCREEN (full screen or a window, kept in the
+ * settings) and QUIT (asks once more, saves the settings and ends the run through the engine). The menu's input is its
+ * own and never goes through the bindings (controls_menu_read): the arrows, d-pad or stick move (left and right between
+ * a row's cells), Enter or the controller's Start chooses, Escape or the controller's Back resumes; a click of the pointer
+ * chooses what it is on and presses it. A cell chosen listens only once what chose it has been let go; Escape, the
+ * controller's Back or a click cancels the listening (so the controller's Back cannot be given to a button; Select keeps
+ * it). Buttons held as the menu shuts reach the game only once let go.
  *
  * The pictures are drawn once into images the engine lays over the window (menu_art.c): the panel at a whole number of
- * image pixels to a game pixel, kept for each; the changing parts (tags, items, hand, ring) redrawn when they change.
+ * image pixels to a game pixel, kept for each; the changing parts (the list, items, hand) redrawn when they change.
  */
 #include <math.h>
 #include <stdio.h>
@@ -46,8 +49,10 @@ enum { O_TINT, O_PANEL, O_TAGS };       /* the engine's overlay numbers the menu
 static struct {
     int drawn;                          /* the overlays are set (menu_draw) */
     int open, requested, chosen, asking, quit_asked;
+    int col;                            /* the chosen row's cell (MENU_COL_*); `asking` waits on this cell */
+    int rows, row_button[MENU_ROWS];    /* the controls list: each row's pad button, an index of controls_buttons */
     int armed;                          /* what opened the menu is let go (MenuKeys.idle): its keys count */
-    int listening;                      /* a button asked for: what chose it is let go, the next press is the binding */
+    int listening;                      /* a cell asked for: what chose it is let go, the next press is the binding */
     MenuKeys keys;
     int capture_wait;                   /* updates until the save screen's picture is taken (see open_menu) */
     int pointer_down;
@@ -81,22 +86,69 @@ static const char *action_name(uint16_t button)
     }
 }
 
+static int button_index(uint16_t pad)
+{
+    int b;
+
+    for (b = 0; b < CONTROLS_BUTTONS; b++)
+        if (controls_buttons[b] == pad)
+            return b;
+    return -1;
+}
+
+/* the list's rows: the directions, the four actions through the buttons the options screen gives them, then Start */
+static void list_rows(void)
+{
+    static const uint16_t dirs[4] = { PAD_LEFT, PAD_RIGHT, PAD_UP, PAD_DOWN };
+    int i, k, b;
+
+    m.rows = 0;
+    for (i = 0; i < 4; i++)
+        m.row_button[m.rows++] = button_index(dirs[i]);
+    for (k = 0; k < 4; k++) {
+        uint16_t mask = control_option_mask(g.kept_options[0], (unsigned)k);
+
+        for (b = 0; b < CONTROLS_BUTTONS; b++) {
+            int listed = controls_buttons[b] == PAD_START;      /* Start has its own row, last */
+
+            if (!(controls_buttons[b] & mask))
+                continue;
+            for (i = 0; i < m.rows; i++)
+                listed |= m.row_button[i] == b;
+            if (!listed && m.rows < MENU_ROWS - 1)
+                m.row_button[m.rows++] = b;
+            break;
+        }
+    }
+    m.row_button[m.rows++] = button_index(PAD_START);
+}
+
+/* s upper case, at most 10 letters (a cell's width), "-" when empty */
+static void cell_text(char *out, const char *s)
+{
+    size_t n;
+
+    if (!s || !*s)
+        s = "-";
+    for (n = 0; n < 10 && s[n]; n++)
+        out[n] = s[n] >= 'a' && s[n] <= 'z' ? (char)(s[n] - 32) : s[n];
+    out[n] = 0;
+}
+
 static void labels(MenuView *v)
 {
-    int b, i, controller = controls_source() == CONTROLS_CONTROLLER;
+    int i;
 
-    for (i = 0; i < MENU_TAGS; i++) {
-        const char *s;
-        size_t n;
+    v->rows = m.rows;
+    v->keys = controls_keys_listed();
+    for (i = 0; i < m.rows; i++) {
+        int b = m.row_button[i];
+        char name[12];
 
-        b = menu_tags[i].button;
         strncpy(v->action[i], action_name(controls_buttons[b]), sizeof v->action[i] - 1);
-        s = controller ? nshvc_controller_label((uint32_t)controls_controller(), controls_ctl(b)) : nshvc_key_name((nshvc_key)controls_key(b));
-        if (!s || !*s)
-            s = "-";
-        for (n = 0; n < sizeof v->label[i] - 1 && n < 8 && s[n]; n++)
-            v->label[i][n] = s[n] >= 'a' && s[n] <= 'z' ? (char)(s[n] - 32) : s[n];
-        v->label[i][n] = 0;
+        cell_text(v->key[i], nshvc_key_name((nshvc_key)controls_key(b)));
+        controls_ctl_name(name, controls_ctl(b));
+        cell_text(v->ctl[i], name);
     }
 }
 
@@ -144,15 +196,19 @@ void menu_draw(void)
 
     memset(&v, 0, sizeof v);
     v.chosen = m.chosen;
+    v.col = m.col;
     v.asking = m.asking;
     v.quit_asked = m.quit_asked;
     v.full_offered = screen_mode_can_switch();
     v.full_on = screen_mode_full();
     labels(&v);
-    if (m.asking >= 0)
-        snprintf(v.hint, sizeof v.hint, "PRESS A %s FOR %s   %s CANCEL", controls_source() == CONTROLS_CONTROLLER ? "BUTTON" : "KEY",
-                 v.action[m.asking], controls_back_name());
-    else
+    if (m.asking >= 0) {
+        const char *what = m.col == MENU_COL_KEY ? "KEY" : "BUTTON";
+
+        snprintf(v.hint, sizeof v.hint, "PRESS A %s FOR %s   %s CANCEL", what, v.action[m.asking], controls_back_name());
+        if (menu_art_text_w(v.hint) > MENU_W - 24)      /* too wide for the panel: the row lit says which */
+            snprintf(v.hint, sizeof v.hint, "PRESS A %s   %s CANCEL", what, controls_back_name());
+    } else
         snprintf(v.hint, sizeof v.hint, "%s CHOOSE   %s RESUME", controls_confirm_name(), controls_back_name());
 
     if (!m.tint.id) {
@@ -192,46 +248,44 @@ void menu_draw(void)
 
 /* ---- moving among the items ---- */
 
-static int move(int i, uint16_t dir)
+/* the item a move in direction dir goes to from item i; *col the row's cell, which left and right change on a row */
+static int move(int i, int *col, uint16_t dir)
 {
-    int full = screen_mode_can_switch();
+    int full = screen_mode_can_switch(), keys = controls_keys_listed();
 
-    if (i < MENU_TAGS) {
-        int right = menu_tags[i].right, row = menu_tags[i].row, j;
-
+    if (i < MENU_ROWS) {
         if (dir & PAD_UP)
-            row -= row > 0;
-        else if (dir & PAD_DOWN) {
-            if (row == 5)
-                return right ? MENU_DEFAULTS : MENU_RESUME;
-            row++;
-        } else
-            right = !right;
-        for (j = 0; j < MENU_TAGS; j++)
-            if (menu_tags[j].right == right && menu_tags[j].row == row)
-                return j;
+            return i > 0 ? i - 1 : i;
+        if (dir & PAD_DOWN) {
+            if (i + 1 < m.rows)
+                return i + 1;
+            return keys && *col == MENU_COL_CTL ? MENU_DEFAULTS : MENU_RESUME;     /* the item under the cell */
+        }
+        if (keys)
+            *col = *col == MENU_COL_KEY ? MENU_COL_CTL : MENU_COL_KEY;
         return i;
     }
     {
         /* RESUME DEFAULTS / SAVE MENU FULL SCREEN / QUIT: the neighbour in the direction, FULL SCREEN skipped where not offered */
-        static const int col[MENU_ITEMS - MENU_TAGS] = { 0, 1, 0, 1, 0 }, row[MENU_ITEMS - MENU_TAGS] = { 0, 0, 1, 1, 2 };
-        int c = col[i - MENU_TAGS], r = row[i - MENU_TAGS], j, best = i;
+        static const int col_of[MENU_ITEMS - MENU_ROWS] = { 0, 1, 0, 1, 0 }, row_of[MENU_ITEMS - MENU_ROWS] = { 0, 0, 1, 1, 2 };
+        int c = col_of[i - MENU_ROWS], r = row_of[i - MENU_ROWS], j, best = i;
 
-        if (dir & PAD_UP && r == 0) {
-            for (j = 0; j < MENU_TAGS; j++)
-                if (menu_tags[j].row == 5 && menu_tags[j].right == c)
-                    return j;
-            return i;
+        if (dir & PAD_UP && r == 0) {   /* the list's last row, at the cell over the item */
+            if (m.rows <= 0)
+                return i;
+            if (keys)
+                *col = c ? MENU_COL_CTL : MENU_COL_KEY;
+            return m.rows - 1;
         }
         if (dir & PAD_UP) r--;
         else if (dir & PAD_DOWN) r++;
         else c = !c;
-        for (j = MENU_TAGS; j < MENU_ITEMS; j++) {
+        for (j = MENU_ROWS; j < MENU_ITEMS; j++) {
             if (j == MENU_FULL && !full)
                 continue;
-            if (row[j - MENU_TAGS] == r && col[j - MENU_TAGS] == c)
+            if (row_of[j - MENU_ROWS] == r && col_of[j - MENU_ROWS] == c)
                 return j;
-            if (row[j - MENU_TAGS] == r && (dir & (PAD_UP | PAD_DOWN)) && best == i)
+            if (row_of[j - MENU_ROWS] == r && (dir & (PAD_UP | PAD_DOWN)) && best == i)
                 best = j;
         }
         return best;
@@ -250,6 +304,8 @@ static void open_menu(void)
     m.open = 1;
     m.requested = 0;
     m.chosen = MENU_RESUME;
+    m.col = controls_keys_listed() && controls_source() == CONTROLS_KEYBOARD ? MENU_COL_KEY : MENU_COL_CTL;
+    list_rows();
     m.asking = -1;
     m.quit_asked = 0;
     m.armed = 0;
@@ -334,7 +390,7 @@ int menu_update(const nshvc_input *in)
     static uint16_t ctl_last;
     uint16_t held = controls_pad_raw(in);       /* the game's buttons, for what must not reach the game as the menu shuts */
     MenuKeys *k = &m.keys;
-    int esc = NSHVC_KEY_PRESSED(in, KEY_ESCAPE) != 0, click = 0, item = -1;
+    int esc = NSHVC_KEY_PRESSED(in, KEY_ESCAPE) != 0, click = 0, item = -1, click_col = MENU_COL_CTL;
 
     controls_menu_read(in, k);
     if (m.open && m.capture_wait && --m.capture_wait == 0)
@@ -380,7 +436,8 @@ int menu_update(const nshvc_input *in)
     }
     if (in->pointer.inside && (in->pointer.buttons & 1) && !m.pointer_down && m.scale > 0) {
         click = 1;
-        item = menu_art_item_at((in->pointer.x - m.ox) / m.scale, (in->pointer.y - m.oy) / m.scale, screen_mode_can_switch());
+        item = menu_art_item_at((in->pointer.x - m.ox) / m.scale, (in->pointer.y - m.oy) / m.scale, m.rows,
+                                controls_keys_listed(), screen_mode_can_switch(), &click_col);
     }
     m.pointer_down = (in->pointer.buttons & 1) != 0;
     if (!m.armed) {                     /* Enter, Start, Escape or Back that opened the menu is not a press in it */
@@ -394,7 +451,7 @@ int menu_update(const nshvc_input *in)
         int vk;
         uint16_t ctl = ctl_taken(in, &ctl_last);
 
-        if (!m.listening) {             /* what chose this button (Enter, Start or a click) is still down: not its binding */
+        if (!m.listening) {             /* what chose this cell (Enter, Start or a click) is still down: not its binding */
             if (k->idle && !m.pointer_down)
                 m.listening = 1;
             ctl = 0;
@@ -403,12 +460,12 @@ int menu_update(const nshvc_input *in)
             m.asking = -1;
         else if (!m.listening)
             ;
-        else if ((vk = key_taken(in)) != 0) {
-            controls_rebind_key(menu_tags[m.asking].button, vk);
+        else if (m.col == MENU_COL_KEY && (vk = key_taken(in)) != 0) {     /* the key's cell takes a key alone */
+            controls_rebind_key(m.row_button[m.asking], vk);
             settings_save();
             m.asking = -1;
-        } else if (ctl) {
-            controls_rebind_ctl(menu_tags[m.asking].button, ctl);
+        } else if (m.col == MENU_COL_CTL && ctl) {                         /* the button's, a controller button alone */
+            controls_rebind_ctl(m.row_button[m.asking], ctl);
             settings_save();
             m.asking = -1;
         }
@@ -428,17 +485,20 @@ int menu_update(const nshvc_input *in)
         if (item != m.chosen)
             m.quit_asked = 0;
         m.chosen = item;
+        if (item < MENU_ROWS)
+            m.col = click_col;
         sound(SOUND_MOVE);
         if (activate(item, held)) {
             SoundCommandSend();
             return 1;
         }
     } else if (k->move) {
-        int to = move(m.chosen, k->move);
+        int col = m.col, to = move(m.chosen, &col, k->move);
 
-        if (to != m.chosen)
+        if (to != m.chosen || col != m.col)
             sound(SOUND_MOVE);
         m.chosen = to;
+        m.col = col;
         m.quit_asked = 0;
     } else if (k->confirm) {
         sound(SOUND_MOVE);

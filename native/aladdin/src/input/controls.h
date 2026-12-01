@@ -38,9 +38,16 @@ void controls_defaults(void);
 int controls_key_reserved(int key);     /* the menu's own keys, and keys that are no key */
 int controls_valid(const uint8_t keys[CONTROLS_BUTTONS], const uint16_t ctl[CONTROLS_BUTTONS]);
 
-/* the device pad 1 last used: its names are the tags' */
+/* the device pad 1 last used: the menus' hints name its keys or buttons */
 enum { CONTROLS_KEYBOARD, CONTROLS_CONTROLLER };
 int controls_source(void);
+
+/* 1 where the platform has a keyboard to bind (Windows, macOS, Linux): the pause menu lists each action's key beside its
+   controller button; 0 elsewhere (iOS, Android), where it lists the controller button alone (Jeff, 2026-11-30) */
+int controls_keys_listed(void);
+/* button ctl (one NSHVC_CTL_* bit) as the controller in use names it, upper case, at most 11 letters; with none
+   connected, the name of that place on an Xbox controller (as the engine names the bits) */
+void controls_ctl_name(char out[12], uint16_t ctl);
 
 /* The menus' own input (the pause menu, the slot grid): physical keys and buttons that never go through the bindings, so
    remapping a game button cannot change how a menu works. The arrows, the d-pad and the left stick move; Enter or the

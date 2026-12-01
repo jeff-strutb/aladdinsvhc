@@ -4,6 +4,9 @@ Jeff, 2026-11-22 and 2026-11-23 ("it should open from start. The original pause 
 controller picture; full screen by default with a window available; a way to quit. Start and Escape open it, in place of the
 original's pause.
 
+Jeff, 2026-11-30: the controller picture and its tags are replaced by a plain list of the controls, in the same look
+(Items, below).
+
 ## What it does
 
 - **Opening.** Start during play, where the original paused (`game/pause.c`, `PauseCheck`: full brightness, no demo, nothing
@@ -14,21 +17,31 @@ original's pause.
   on: the menu queues the original's pause sound ($0E, not on level $12) and the music pause ($F3), and sends the queue itself
   each held update (`SoundCommandSend`); it queues $F4 and sets the original's cooldown ($10) when it shuts. Buttons held as it
   shuts reach the game only once let go (`controls_swallow`). With no menu opened the game is exactly as before.
-- **Items.** The twelve pad buttons, each tag naming what the button does in the game (JUMP, DASH, THROW, HOVER as the options
-  screen gives them, LOOK UP, CROUCH, GO LEFT, GO RIGHT, MENU for Start, UNUSED) over the key bound to it (the controller button when a controller was the last
-  device used), a line from each tag to its button on the controller; RESUME; DEFAULTS (the game's own keys and buttons back); SAVE MENU (the save slots' screen, SAVES.md); FULL SCREEN ON or OFF (not offered where the window
-  cannot switch); QUIT. The items lie RESUME DEFAULTS / SAVE MENU FULL SCREEN / QUIT.
-- **Remapping.** Pad 1 only: the game reads one pad and pad 2's buttons do nothing in it. A button chosen (Enter, the
-  controller's Start, or a click) asks for the next key, or the next controller button on the first controller ("PRESS A KEY
-  FOR JUMP   ESC CANCEL"), and listens only once what chose it is let go, so that Enter or Start is never taken as the
-  binding. Escape, the controller's Back or a click cancels; so the controller's Back cannot be given to a button (Select keeps
+- **Items.** The controls list (Jeff, 2026-11-30: "Remove the controller from the pause screen and instead just have a simple
+  modern list of controls configuration with what they do and what button is mapped to them"): a row for each thing the pad
+  does in the game, GO LEFT, GO RIGHT, LOOK UP, CROUCH, then JUMP, DASH, THROW and HOVER through the buttons the options
+  screen gives them, then MENU (Start). Each row shows the key and the controller button bound to it under the headings KEY
+  and BUTTON on Windows, macOS and Linux, and the controller button alone on iOS and Android (Jeff: "Keyboard and controller
+  on platforms supporting both (Windows, Mac, Linux), otherwise just controller"; `controls_keys_listed`, by the platform the
+  game is built for, not by whether a keyboard is attached). The buttons that do nothing in the game (L, X and Select with
+  the options screen's first control type) are not listed; their keys and buttons still work and still take part in swaps.
+  With no controller connected the BUTTON column names the buttons as an Xbox controller does (the engine names the bits by
+  those places). Under the list: RESUME; DEFAULTS (the game's own keys and buttons back); SAVE MENU (the save slots' screen,
+  SAVES.md); FULL SCREEN ON or OFF (not offered where the window cannot switch); QUIT. The items lie RESUME DEFAULTS / SAVE
+  MENU FULL SCREEN / QUIT.
+- **Remapping.** Pad 1 only: the game reads one pad and pad 2's buttons do nothing in it. A cell chosen (Enter, the
+  controller's Start, or a click) asks for that cell's device alone: the KEY cell for the next key, the BUTTON cell for the
+  next button on any controller ("PRESS A KEY FOR JUMP   ESC CANCEL"; the cell reads PRESS); a press on the other device is
+  not taken. It listens only once what chose it is let go, so that Enter or Start is never taken as the binding. Escape, the controller's Back or a click cancels; so the controller's Back cannot be given to a button (Select keeps
   it), as Escape cannot on the keyboard. A key or button another had goes to the button whose own was taken (a swap), so each
   keeps one of each. Escape, Tab, F11 and F12 cannot be taken. Right Shift is also Select until the key is given to another
   button.
 - **Input.** The menus' input never goes through the bindings (`controls_menu_read`): the arrows, d-pad or left stick move
-  among the items (tags in two columns, then RESUME and DEFAULTS, FULL SCREEN and QUIT), Enter or the controller's Start
-  chooses, Escape or the controller's Back goes back; a click of the pointer chooses and presses what it is on (a tag, its
-  button on the controller, an item). Remapping a game button cannot change a menu. Hints name the device last used: ENTER
+  among the items (up and down the list's rows, left and right between a row's KEY and BUTTON cells, down from the last row
+  to RESUME under KEY or DEFAULTS under BUTTON, then among RESUME and DEFAULTS, SAVE MENU and FULL SCREEN, QUIT), Enter or
+  the controller's Start chooses, Escape or the controller's Back goes back; a click of the pointer chooses and presses what
+  it is on (a row's cell, the nearer cell on the rest of the row, an item). The menu opens on RESUME with the KEY cell
+  current when the keyboard was used last and the BUTTON cell when a controller was. Remapping a game button cannot change a menu. Hints name the device last used: ENTER
   and ESC on the keyboard, the controller's own labels (Xbox, PlayStation, Nintendo or generic, from the engine) otherwise;
   never the game's buttons (Jeff, 2026-11-23).
 - **Full screen.** Full screen until the player chooses a window, then as they left it: the choice is saved, and a switch made
@@ -103,8 +116,10 @@ Not run: Windows read-only place (Program Files) and Windows in a window; Linux 
 The text is the game's 8 x 8 text tiles (unpack set 1, the tiles the original's options screen put at $5000), the hand is that
 screen's cursor (tiles $7E, $02-$04, $12-$14, the title menu's mark too), and the colours are the palettes that screen loaded (set $08: the gold of its
 items, the cream, the pink of its title, the glove's blue), all read from the cartridge through the data layer (the options screen itself is gone from the title menu: DEPARTURES.md section 7)
-(`pause/menu_art.c`). The frame is drawn from the gold's colours. The controller is Stunt Race FX's drawing, the same
-`SNES_controller.svg` and `pad_art.c`; its label letters are `pad_glyphs.c`'s capitals, part of that picture.
+(`pause/menu_art.c`). The frame, the list's chosen-row bar and its cells are drawn from the gold's colours: the headings in
+the title's pink, the actions in gold (cream on the chosen row), each binding in cream in a cell framed in the gold's dark,
+the chosen cell framed in its light and mid, PRESS in pink while a cell asks. Stunt Race FX's controller picture
+(`SNES_controller.svg`, `pad_art.c`, `pad_glyphs.c`) is gone with the tags (2026-11-30).
 
 The title menu's second and third choices are SAVED GAMES (the save slots' screen) and LEVEL SELECT, which does nothing yet (DEPARTURES.md section 7); the pause menu is the game's only menu of settings.
 
@@ -124,9 +139,15 @@ for that it is scaled down. It does not depend on the view's shape (256 x 224 or
 - `native/checks/view/same.sh` at 256x224 with no menu opened: 21 runs, 0 differ.
 - `native/checks/pause_check/hold.sh BIN`: a play run as it is and with the menu opened (Escape) and shut again at an update
   where no key is held; the game does not step while open and the traces after it are the plain run's, update for update.
-- `native/checks/pause_check/check.py` with `build.sh`: the controller held against rsvg-convert's drawing of the SVG (56
-  pixels over 16 levels, none over 32, of 600,000, outside the letters, which rsvg-convert does not draw).
-- `pause_check menu` (`pause_check.c`): the menu over a game picture in a window of a given size, for the pictures in
-  `build/aladdin/native/pause/`.
+- `pause_check menu BASE.ppm W H CHOSEN OUT.ppm [ctl]` (`pause_check.c`, built by `build.sh`): the menu over a game picture
+  in a window of a given size, the list with the default bindings; CHOSEN a row (its KEY cell, `b` its BUTTON cell, `p` asking)
+  or an item; `ctl` the list as on iOS and Android. The menu's overlays are not in the engine's `--shots` pictures, so this
+  is how the menu is seen without a window.
+- The controls list (2026-11-30, macOS arm64 Metal build, run headless): `hold.sh` exit 0, 299 updates compared, the game
+  held for 51. A scripted rebind in p0-0 (Escape at 6433, Up five times to JUMP, Enter, a controller's East button, then V;
+  Right, Enter, the C key, then the controller's North button; Escape) left `options` with B's key V and button North, X's
+  button South (the swap) and every other binding the default: the East press while the KEY cell asked and the C key while
+  the BUTTON cell asked were not taken. The pointer's hit test on the list checked at 13 points (cells, the rest of a row,
+  the gaps, a short list, the items).
 - By hand, in a window on a Mac: Escape opens it, Down and B move and choose, FULL SCREEN switched to full screen and back
   and the saved file followed, QUIT asked then ended the program.

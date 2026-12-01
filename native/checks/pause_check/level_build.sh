@@ -6,5 +6,5 @@ top=$(cd "$(dirname "$0")/../../.." && pwd)
 s=$top/native/aladdin/src
 clang -std=gnu11 -O2 -g -Wall -I "$s" -I "${NSHVC:-$top/../nativeshvc}/include" -o "$1" \
   "$top/native/checks/pause_check/level_check.c" "$s/pause/level_screen.c" "$s/game/beaten.c" "$s/video/level_pictures.c" \
-  "$s/pause/slot_grid.c" "$s/pause/menu_art.c" "$s/pause/pad_art.c" "$s/pause/pad_glyphs.c" \
+  "$s/pause/slot_grid.c" "$s/pause/menu_art.c" \
   "$s/data/data.c" "$s/data/graphics.c" "$s/data/level_tables.c" "$s/data/game_tables.c" "$s/input/controls.c" -lm

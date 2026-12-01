@@ -3,6 +3,9 @@
  * game's own, as they were before the menu could change them); pad 2's from the engine's defaults.
  */
 #include <string.h>
+#if defined(__APPLE__)
+#include <TargetConditionals.h>
+#endif
 
 #include "input/controls.h"
 #include "system/system.h"
@@ -268,6 +271,15 @@ void controls_defaults(void)
 
 int controls_source(void) { return source; }
 
+int controls_keys_listed(void)
+{
+#if defined(_WIN32) || (defined(__linux__) && !defined(__ANDROID__)) || (defined(__APPLE__) && TARGET_OS_OSX)
+    return 1;
+#else
+    return 0;
+#endif
+}
+
 /* ---- the menus' own input ---- */
 
 #define KEY_ENTER 0x0D
@@ -292,6 +304,17 @@ static void ctl_name(char *out, uint16_t ctl, const char *generic)
     for (n = 0; n < 11 && s[n]; n++)
         out[n] = s[n] >= 'a' && s[n] <= 'z' ? (char)(s[n] - 32) : s[n];
     out[n] = 0;
+}
+
+void controls_ctl_name(char out[12], uint16_t ctl)
+{
+    static const char *const xbox[16] = { "A", "B", "X", "Y", "LB", "RB", "VIEW", "MENU", "LS", "RS", "LT", "RT",
+                                          "UP", "RIGHT", "DOWN", "LEFT" };
+    int b = 0;
+
+    while (b < 15 && !(ctl >> b & 1))
+        b++;
+    ctl_name(out, ctl, xbox[b]);
 }
 
 void controls_menu_read(const nshvc_input *in, MenuKeys *k)

@@ -1,13 +1,13 @@
 /*
- * pause_check.c: the menu's art outside the game, built from the game's own menu_art.c and pad_art.c (build.sh).
+ * pause_check.c: the menu's art outside the game, built from the game's own menu_art.c and controls.c (build.sh).
  *
- *   pause_check pad SCALE OUT        the controller alone, a pixel of its drawing at SCALE pixels: 1000 SCALE x 600 SCALE,
- *       0xAARRGGBB straight alpha, raw (check.py holds it against rsvg-convert's drawing of SNES_controller.svg)
- *   pause_check menu BASE.ppm WINDOW_W WINDOW_H CHOSEN OUT.ppm
+ *   pause_check menu BASE.ppm WINDOW_W WINDOW_H CHOSEN OUT.ppm [ctl]
  *       the menu over the game's picture BASE (a P6 ppm, any size) shown in a window WINDOW_W x WINDOW_H as the game
  *       shows it (the picture scaled to the window's height, centred, nearest), the overlays laid as pause/menu.c lays
- *       them (menu_art_layout), the tags with the game's default keys, CHOSEN the item chosen (0-11 a button, 12 RESUME,
- *       13 DEFAULTS, 14 FULL SCREEN, 15 QUIT, 16 QUIT asked)
+ *       them (menu_art_layout), the controls list with the game's default keys and buttons (the buttons' names as with
+ *       no controller connected), CHOSEN the item chosen (0-8 a row, its key's cell; a trailing b its button's cell, a
+ *       trailing p that cell asking; 9 RESUME, 10 DEFAULTS, 11 SAVE MENU, 12 FULL SCREEN, 13 QUIT, 14 QUIT asked);
+ *       ctl: the list as where the platform has no keyboard (the buttons alone)
  *
  * It reads cart.dat from the directory DATA_TEST_DIR (the cartridge's data the game reads: the text and the colours).
  * Each says on stderr how long its drawing took.
@@ -19,8 +19,9 @@
 
 #include "data/data.h"
 #include "nshvc/nshvc.h"
+#include "input/controls.h"
 #include "pause/menu_art.h"
-#include "pause/pause_art.h"
+#include "system/system.h"
 
 static FILE *asset_file;
 
@@ -38,6 +39,7 @@ nshvc_asset nshvc_asset_open(const char *path)
 uint32_t nshvc_asset_read(nshvc_asset a, void *data, uint32_t size) { (void)a; return (uint32_t)fread(data, 1, size, asset_file); }
 void nshvc_asset_close(nshvc_asset a) { (void)a; fclose(asset_file); }
 const char *nshvc_controller_label(uint32_t c, uint32_t ctl) { (void)c; (void)ctl; return ""; }
+void runahead_keep(void *p, size_t bytes, const char *name) { (void)p; (void)bytes; (void)name; }   /* controls.c's state: no runahead here */
 
 static double now(void)
 {
@@ -97,30 +99,18 @@ static void over(uint32_t *pic, int w, int h, const uint32_t *img, int iw, int i
         }
 }
 
-static const char *const k_default_names[MENU_TAGS] = { "Q", "UP", "LEFT", "RIGHT", "DOWN", "SHIFT",
-                                                         "W", "S", "A", "X", "Z", "RETURN" };
-
-/* what the options screen's first control type gives each button */
-static const char *const k_default_actions[MENU_TAGS] = { "UNUSED", "LOOK UP", "GO LEFT", "GO RIGHT", "CROUCH", "UNUSED",
-                                                          "HOVER", "UNUSED", "DASH", "THROW", "JUMP", "MENU" };
+/* the list as pause/menu.c makes it with the options screen's first control type: each row's action, its pad button and
+   the default key's name (nshvc_key_name's, upper case) */
+static const struct { const char *action; uint16_t pad; const char *key; } k_rows[] = {
+    { "GO LEFT", PAD_LEFT, "LEFT" }, { "GO RIGHT", PAD_RIGHT, "RIGHT" }, { "LOOK UP", PAD_UP, "UP" },
+    { "CROUCH", PAD_DOWN, "DOWN" }, { "JUMP", PAD_B, "Z" }, { "DASH", PAD_A, "X" }, { "THROW", PAD_Y, "A" },
+    { "HOVER", PAD_R, "W" }, { "MENU", PAD_START, "RETURN" },
+};
 
 int main(int argc, char **argv)
 {
     double t0;
 
-    if (argc == 4 && !strcmp(argv[1], "pad")) {
-        float s = (float)atof(argv[2]);
-        int w = (int)(1000 * s + 0.5f), h = (int)(600 * s + 0.5f);
-        uint32_t *px = calloc((size_t)w * (size_t)h, 4);
-        FILE *f = fopen(argv[3], "wb");
-
-        t0 = now();
-        pad_draw(px, w, h, 1.0f, s, 500.0f * s, 300.0f * s);
-        fprintf(stderr, "pad: %.1f ms\n", (now() - t0) * 1000);
-        fwrite(px, 4, (size_t)w * (size_t)h, f);
-        fclose(f);
-        return 0;
-    }
     if (argc >= 7 && !strcmp(argv[1], "menu")) {
         int bw, bh, ww = atoi(argv[3]), wh = atoi(argv[4]), chosen = atoi(argv[5]), d, i, x, y;
         uint32_t *base = read_ppm(argv[2], &bw, &bh), *win, *st, *dy;
@@ -144,14 +134,26 @@ int main(int argc, char **argv)
         memset(&v, 0, sizeof v);
         v.chosen = chosen > MENU_QUIT ? MENU_QUIT : chosen;
         v.quit_asked = chosen > MENU_QUIT;
-        v.asking = -1;
+        v.keys = !(argc >= 8 && !strcmp(argv[7], "ctl"));
+        v.col = v.keys && !strchr(argv[5], 'b') ? MENU_COL_KEY : MENU_COL_CTL;
+        v.asking = strchr(argv[5], 'p') && chosen < MENU_ROWS ? chosen : -1;
         v.full_offered = 1;
         v.full_on = 1;
-        strcpy(v.hint, "ENTER CHOOSE   ESC RESUME");
-        for (i = 0; i < MENU_TAGS; i++)
-        {
-            strcpy(v.label[i], k_default_names[i]);
-            strcpy(v.action[i], k_default_actions[i]);
+        v.rows = (int)(sizeof k_rows / sizeof k_rows[0]);
+        if (v.asking >= 0)
+            snprintf(v.hint, sizeof v.hint, "PRESS A %s FOR %s   ESC CANCEL", v.col == MENU_COL_KEY ? "KEY" : "BUTTON",
+                     k_rows[chosen].action);
+        else
+            strcpy(v.hint, "ENTER CHOOSE   ESC RESUME");
+        for (i = 0; i < v.rows; i++) {
+            int b;
+
+            for (b = 0; b < CONTROLS_BUTTONS && controls_buttons[b] != k_rows[i].pad; b++)
+                ;
+            strcpy(v.action[i], k_rows[i].action);
+            strcpy(v.key[i], k_rows[i].key);
+            controls_ctl_name(v.ctl[i], controls_ctl(b));
+            v.ctl[i][10] = 0;
         }
         st = calloc((size_t)MENU_W * d * (size_t)MENU_H * d, 4);
         dy = calloc((size_t)MENU_W * d * (size_t)MENU_H * d, 4);
@@ -179,6 +181,6 @@ int main(int argc, char **argv)
         fclose(f);
         return 0;
     }
-    fprintf(stderr, "usage: pause_check pad SCALE OUT | menu BASE.ppm W H CHOSEN OUT.ppm\n");
+    fprintf(stderr, "usage: pause_check menu BASE.ppm W H CHOSEN OUT.ppm [ctl]\n");
     return 1;
 }
