@@ -1182,7 +1182,19 @@ void video_draw(void)
        a still screen the origin's dx and dy across and down (the sprite list as the game left it is kept) */
     int32_t sprite_dx = view.dx, sprite_dy = scr.origin_y;
 
-    if (no_sprites()) {
+    if (getenv("ALADDIN_DEV_NO_PLAYER") && !no_sprites()) {
+        uint32_t kept = 0;      /* the developer's: every sprite but the player's (actor 0), to take Aladdin's pictures by difference */
+
+        for (uint32_t i = 0; i < shown_count; i++) {
+            if (shown_owner[i] == 0)
+                continue;
+            moved_sprites[kept] = shown_sprites[i];
+            moved_sprites[kept].x += sprite_dx;
+            moved_sprites[kept].y += sprite_dy;
+            kept++;
+        }
+        nshvc_sprites_set(moved_sprites, kept, 0);
+    } else if (no_sprites()) {
         nshvc_sprites_set(shown_sprites, 0, 0);     /* the developer's: the level's layers alone (ALADDIN_DEV_NO_SPRITES, change_report.py) */
     } else if (sprite_dx || sprite_dy) {
         memcpy(moved_sprites, shown_sprites, shown_count * sizeof moved_sprites[0]);
