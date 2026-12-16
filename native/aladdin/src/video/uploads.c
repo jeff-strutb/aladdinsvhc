@@ -9,6 +9,7 @@
 #include "data/data.h"
 #include "data/video_tables.h"
 #include "system/state.h"
+#include "video/loaded_graphics.h"
 #include "video/video.h"
 #include "video/video_internal.h"
 
@@ -29,9 +30,7 @@ static const uint8_t *source_bytes(UploadSource s, uint32_t bytes)
 {
     switch (s.from) {
     case FROM_UNPACKED:
-        if (s.at + bytes <= sizeof g.unpacked)
-            return &g.unpacked[s.at];
-        break;
+        return video_graphics_at(s.at, bytes);
     case FROM_TEXT_MAP:
         if (s.at + bytes <= sizeof text_bytes)
             return text_map_bytes() + s.at;

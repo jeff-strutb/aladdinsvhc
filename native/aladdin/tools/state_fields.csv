@@ -174,7 +174,8 @@ mode7_how,7E0829,1,,1,,value
 mode7_scale,7E0825,4,1,1,,value
 frame_ready,7E0857,1,,1,,value
 uploads_held,7E0403,1,,1,,value
-unpacked,7F0000,57344,1,1,,value
+loaded_graphics,,128,,,,native
+loaded_graphics_count,,1,,,,native
 sprites_take_bg2_shift,7E1A16,1,,1,,value
 unpack_next,7E006B,1,,2,,value
 bg1_x_shift,7E1A18,1,,2,,value
@@ -516,7 +517,7 @@ anim_set_pictures,7FE100,16,2,2,,value
 anim_set_table,7FE300,16,2,2,,value
 actor_pictures,7E2000,24576,1,1,,value
 anim_data,7EB000,2048,2,2,,value
-kind_gfx_at,7FE500,256,2,2,,value
+kind_gfx_set,,256,,,,native
 kind_look,7FE700,256,2,2,,value
 kind_extra_slots,7FE900,256,1,1,,value
 kind_palette,7FEA00,256,1,1,,value

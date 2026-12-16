@@ -140,7 +140,6 @@ void video_view_still(void)
 
 /* A target view that needs the level's margins made again (they cost the fill: 70 to 250 ms) is taken once the window has held it this many updates
    (0.1 s), so a drag makes none and the end of a drag one; a developer's view (ALADDIN_VIEW, ALADDIN_DEV_VIEW_AT) is taken at once. */
-#define WAVES_STRAY_PAGE 0x5400u   /* the unpack buffer page whose bytes $100-$1FF the title's waves read (window_effects.c) */
 #define VIEW_SETTLE_UPDATES 6
 #define VIEW_NARROWEST_W 288
 
@@ -517,10 +516,6 @@ void video_mode7_build(uint8_t row_flag, const uint8_t *planar, const uint8_t *m
         for (int x = 0; x < 32; x++)
             mode7_cells[y * 128 + x] = map_words[2 * (y * 32 + x)];
     mode7_cells_changed = mode7_pixels_changed = 1;
-    /* the title's waves read their rows' phases from these bytes of the unpack buffer (window_effects.c,
-       WAVES_STRAY_BYTES): the original's Mode 7 set-up left them 0 there (measured in a recording of the original,
-       power-on to the title), and so does this */
-    memset(&g.unpacked[WAVES_STRAY_PAGE], 0, 32 * 32);
     mode7_outside = 1;
 }
 

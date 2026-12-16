@@ -9,7 +9,7 @@
 
 #include "data/video_tables.h"
 #include "game/game.h"
-#include "system/state.h"
+#include "video/loaded_graphics.h"
 #include "video/video.h"
 #include "system/runahead.h"
 
@@ -43,9 +43,11 @@ void VramCopyKept(unsigned table, int entry)
 {
     VramCopyEntry e = vram_copy_entry(table, (unsigned)entry);
 
-    if ((uint32_t)e.from + e.bytes <= sizeof g.unpacked)
+    const uint8_t *from = video_graphics_at(e.from, e.bytes);
+
+    if (from)
         for (unsigned i = 0; i < e.to.count; i++)
-            keep(&e.to.at[i], &g.unpacked[e.from + e.to.at[i].skip]);
+            keep(&e.to.at[i], from + e.to.at[i].skip);
     if (table == 0)
         VramCopy(entry);
     else

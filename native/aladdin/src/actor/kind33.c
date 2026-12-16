@@ -13,6 +13,7 @@
 #include "actor/kinds_c.h"
 #include "data/kinds_c_tables.h"
 #include "player/player.h"
+#include "video/loaded_graphics.h"
 #include "video/video.h"
 
 static Kind33Own *own(Actor *a) { return &a->own.k33; }
@@ -31,22 +32,22 @@ enum {
 /*
  * @routine 83:BB4B Kind33GraphicsQueue
  * WHAT IT DOES: Writes one of kind $33's graphics uploads (`at` 0 or 6 in
- * its table) to its sprite tiles, from where video unpacked the kind's
+ * its table) to its sprite tiles, from the kind's unpacked
  * graphics. (The original queued it for its NMI at the frame's end.)
  */
 static void graphics_queue(uint8_t at)
 {
-    uint32_t from = (uint16_t)(g.kind_gfx_at[0x33] + k33_upload_from(at)) % sizeof g.unpacked;
     uint16_t bytes = k33_upload_bytes(at);
+    const uint8_t *from = video_kind_graphics(0x33, k33_upload_from(at), bytes);
 
-    if (from + bytes > sizeof g.unpacked || bytes % 32u) {
+    if (!from || bytes % 32u) {
         static int told;
 
         if (!told++)
-            fprintf(stderr, "Kind33GraphicsQueue: %u bytes from %04X are not whole tiles in the unpacked graphics; left out\n", bytes, (unsigned)from);
+            fprintf(stderr, "Kind33GraphicsQueue: %u bytes from %04X are not whole tiles of the kind's graphics; left out\n", bytes, k33_upload_from(at));
         return;
     }
-    video_sprite_tiles_put(g.kind_look[0x33], (int)k33_upload_tile(at), &g.unpacked[from], bytes / 32u);
+    video_sprite_tiles_put(g.kind_look[0x33], (int)k33_upload_tile(at), from, bytes / 32u);
 }
 
 /*
