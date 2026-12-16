@@ -7,12 +7,12 @@
 
 /*
  * @routine 81:95B8 TextLayerFill
- * WHAT IT DOES: Fills the whole text layer's map with one map word.
+ * WHAT IT DOES: Fills the whole text layer's map with one cell.
  */
-void TextLayerFill(uint16_t entry)
+void TextLayerFill(TextCell cell)
 {
     for (int i = 0; i < 32 * 32; i++)
-        g.text_map[i] = entry;
+        g.text_map[i] = cell;
 }
 
 /*
@@ -22,7 +22,7 @@ void TextLayerFill(uint16_t entry)
  */
 void TextLayerClear(void)
 {
-    TextLayerFill(0x0020);
+    TextLayerFill((TextCell){ .tile = 0x20 });
     g.text_map_upload++;
 }
 
@@ -33,7 +33,7 @@ void TextLayerClear(void)
  */
 void TextLayerClearFront(void)
 {
-    TextLayerFill(0x2020);
+    TextLayerFill((TextCell){ .tile = 0x20, .priority = 1 });
     g.text_map_upload++;
 }
 

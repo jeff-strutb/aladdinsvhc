@@ -576,6 +576,30 @@ static void shadow_map(uint32_t object, uint32_t x, uint32_t y, uint32_t w, uint
         memcpy(s->data + 2u * ((size_t)(y + r) * s->w + x), words + (size_t)r * w, 2u * w);
 }
 
+/* the same for a write of entries: the shadow (and the snapshot) holds a map's cells as words */
+static void shadow_entries(uint32_t object, uint32_t x, uint32_t y, uint32_t w, uint32_t h, const nshvc_map_entry *entries)
+{
+    Shadow *s = shadow_of(SH_MAP, object);
+
+    if (!s || runahead_ahead())
+        return;
+    for (uint32_t r = 0; r < h; r++) {
+        uint16_t words[64];
+
+        for (uint32_t i = 0; i < w; i += 64) {
+            uint32_t run = w - i < 64 ? w - i : 64;
+
+            for (uint32_t k = 0; k < run; k++) {
+                const nshvc_map_entry *e = &entries[(size_t)r * w + i + k];
+
+                words[k] = (uint16_t)((e->tile & 0x3FF) | (e->palette & 7) << 10 | (e->priority != 0) << 13 |
+                                      (e->hflip != 0) << 14 | (e->vflip != 0) << 15);
+            }
+            shadow_map(object, x + i, y + r, run, 1, words);
+        }
+    }
+}
+
 static void shadow_palette(uint32_t first, uint32_t count, const uint16_t *bgr15)
 {
     if (runahead_ahead())
@@ -688,6 +712,7 @@ void between_map_write(nshvc_map m, uint32_t x, uint32_t y, uint32_t w, uint32_t
 {
     Held *k;
 
+    shadow_entries(m.id, x, y, w, h, entries);
     if (!in_update) {
         nshvc_map_write(m, x, y, w, h, entries);
         return;

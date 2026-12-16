@@ -223,7 +223,7 @@ static uint32_t camera_fx(void)
  * each piece's x (its mirrored x when the actor faces right, the
  * flip across turned over), y and tile word plus the actor's tile base,
  * its priority from +$09 bits 4-5 turned over. Every piece counts against
- * the sprites left, drawn or not. The piece's tile word bit 12 makes it
+ * the sprites left, drawn or not. A large piece is
  * 16 x 16 (else 8 x 8). x is the piece's whole place in the view (the
  * original's 9 bits, which showed a piece 256 or more across at the left, are
  * not kept).
@@ -253,10 +253,12 @@ static void draw_actor(const Actor *a)
     for (unsigned i = 0; i < n; i++, p++) {
         int16_t x = (int16_t)(at_x + (mirrored ? p->x_mirrored : p->x));
         int16_t y = (int16_t)(at_y + p->y);
-        /* the piece's tile and its flags, the look's first tile added: an add that runs past tile 511 carries into the
-           palette and the flips, as the original's did */
-        uint16_t tile = (uint16_t)(p->tile + base);
-        unsigned piece_palette = (tile >> 9 & 7) | palette;
+        /* the look's first tile added to the piece's: an add that runs past tile 511 carries into the palette, and on
+           into the flips, as the original's did */
+        unsigned tile = (unsigned)p->tile + base;
+        unsigned carried = p->palette + (tile >> 9);
+        unsigned flips = p->flips + (carried >> 3 & p->palette_carries);
+        unsigned piece_palette = (carried & 7) | palette;
         nshvc_sprite *s;
 
         if (y < -32 - view.dy || y >= VIEW_ORIGINAL_H + view.dy)
@@ -270,10 +272,10 @@ static void draw_actor(const Actor *a)
         memset(s, 0, sizeof *s);
         s->x = x;
         s->y = y;
-        s->width = s->height = (uint16_t)(p->tile & 0x1000 ? 2 : 1);
+        s->width = s->height = (uint16_t)(p->large ? 2 : 1);
         if (slot) {
             s->tiles = video_slot_tiles(slot);
-            s->tile = (uint16_t)(SLOT_TILES * ((slot - 5) % SLOT_SET_SLOTS) + (p->tile & 0x1FF));
+            s->tile = (uint16_t)(SLOT_TILES * ((slot - 5) % SLOT_SET_SLOTS) + p->tile);
             s->palette = piece_palette == SLOT_OWN_PALETTE ? slot + 3 : (uint32_t)piece_palette;
         } else {
             s->tiles = video_sprite_tiles();
@@ -281,8 +283,8 @@ static void draw_actor(const Actor *a)
             s->palette = (uint8_t)piece_palette;
         }
         s->priority = (uint8_t)priority;
-        s->hflip = (uint8_t)((tile >> 14 & 1) ^ (unsigned)mirrored);
-        s->vflip = (uint8_t)(tile >> 15 & 1);
+        s->hflip = (uint8_t)((flips & 1) ^ (unsigned)mirrored);
+        s->vflip = (uint8_t)(flips >> 1 & 1);
     }
 }
 

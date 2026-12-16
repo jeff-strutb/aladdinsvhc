@@ -52,7 +52,7 @@ static bool ActorClampAboveFloor(Actor *a, uint16_t offset)
            console's first column takes no entry: the layer's own scroll, the newest height drawn), so it reads word 1 */
         if (view.dx && column == 0)
             column = 1;
-        raw = (uint16_t)(g.text_map[FLOOR_WORDS_AT + column] & 0x01FF);
+        raw = g.text_map[FLOOR_WORDS_AT + column].tile & 0x01FF;
         if (raw >= 0x0100)
             raw |= 0xFF00;
     }

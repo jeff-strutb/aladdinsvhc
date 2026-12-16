@@ -28,6 +28,14 @@
 #include "video/video_art.h"
 #include "actor/kind_own.h"
 
+/* one cell of the text layer's map */
+typedef struct TextCell {
+    uint16_t tile;              /* the tile's number, 0-1023 */
+    uint8_t palette;            /* 0-7 */
+    uint8_t priority;           /* 1: in front of the other layers */
+    uint8_t hflip, vflip;
+} TextCell;
+
 /* ---- records ---- */
 
 /* A task (docs/aladdin/TASKS.md): one of 8 slots of $18 bytes from $006F.
@@ -101,7 +109,7 @@ typedef struct Task {
         } video;
         struct {                /* the story's text task (game/story_text.c); its frames between characters
                                    are the slot's parameter, as the original's */
-            uint8_t palette;        /* +$07: the palette bits of the tile's high byte */
+            uint8_t palette;        /* +$07: the text's palette, 0-7 */
             uint8_t column;         /* +$08 */
             uint8_t row;            /* +$09: each two of the text layer's rows */
             uint16_t origin;        /* +$0A: the text layer's byte offset of the first row and column */
@@ -392,6 +400,18 @@ typedef enum {
 
 #define LINE_PLACES 8           /* places 1-7 (0 is not one) */
 
+/* g.line_effects_on: each place's bit, its effect shown */
+#define LINES_ON(place) (1u << (place))
+enum {
+    LINES_ON_LEVEL_1 = LINES_ON(1),     /* place 1: level 6's layers, level $11's modes */
+    LINES_ON_LEVEL_2 = LINES_ON(2),     /* 2: level 6's drifting backdrop bands, level $11's BG3 y */
+    LINES_ON_LEVEL_3 = LINES_ON(3),     /* 3: level $11's main-screen layers */
+    LINES_ON_BACKDROP = LINES_ON(4),    /* 4: the backdrop's bands, or a window effect */
+    LINES_ON_TEXT_BANDS = LINES_ON(5),  /* 5: the ending's text bands, or a window effect */
+    LINES_ON_WINDOW = LINES_ON(6),      /* 6: a window effect */
+    LINES_ON_COLOUR_BANDS = LINES_ON(7) /* 7: level 6's colour bands, or a window effect */
+};
+
 /* a window's edges line by line, in the original's columns (a left edge past the right: no window on the line) */
 typedef struct LinesWindow {
     uint8_t left[PICTURE_LINES];
@@ -465,7 +485,7 @@ typedef struct GameState {
     uint8_t blank;              /* $03B8 bit 7 */
     uint8_t frame_work_on;      /* $03B7 bit 7: the per-frame work runs (task countdown, frame count, sound send, the picture sent); off while a screen is set up */
     uint8_t split_on;           /* $03B7 bits 4-5 nonzero: the screen turns on at the IRQ's line */
-    uint8_t line_effects_on;    /* $03B6: a bit per place (1-7) whose per-line effect is shown (LineEffect) */
+    uint8_t line_effects_on;    /* $03B6: a bit per place (1-7) whose per-line effect is shown (LINES_ON_*) */
     uint8_t main_layers;        /* $0399: bits 0-3 BG1-BG4, bit 4 sprites, on the main screen */
     uint8_t sub_layers;         /* $039A: on the sub screen */
     uint8_t window_main;        /* $038B: the layers the windows mask on the main screen */
@@ -547,7 +567,7 @@ typedef struct GameState {
     uint8_t palette_upload;     /* $0844: nonzero, the palette goes to the picture */
     uint16_t palette_saved[PALETTE_ENTRIES];/* $0406: colours kept to fade from */
     uint16_t palette_saved_at;  /* $0606: the first colour kept, a byte offset */
-    uint16_t text_map[32 * 32]; /* $7E:D800: the text layer's map */
+    TextCell text_map[32 * 32]; /* $7E:D800: the text layer's map, a cell each, row by row */
     uint8_t text_map_upload;    /* $0835: nonzero, the text map goes to its object */
     uint16_t text_upload_bytes; /* $03E1: how much of it goes, in bytes from its start */
     uint8_t text_parts_pending[3]; /* $0836: nonzero, that part of the text map goes */

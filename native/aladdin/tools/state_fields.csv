@@ -190,7 +190,11 @@ palette,7EFD00,256,2,2,,value
 palette_upload,7E0844,1,,1,,value
 palette_saved,7E0406,256,2,2,,value
 palette_saved_at,7E0606,1,,2,,value
-text_map,7ED800,1024,2,2,,value
+text_map[].tile,7ED800,1024,2,2,0-9,value
+text_map[].palette,7ED801,1024,2,1,2-4,value
+text_map[].priority,7ED801,1024,2,1,5,value
+text_map[].hflip,7ED801,1024,2,1,6,value
+text_map[].vflip,7ED801,1024,2,1,7,value
 text_map_upload,7E0835,1,,1,,value
 text_upload_bytes,7E03E1,1,,2,,value
 text_parts_pending,7E0836,3,1,1,,value

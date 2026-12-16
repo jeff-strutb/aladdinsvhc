@@ -52,7 +52,7 @@ static void text_map_put(uint16_t offset, uint16_t word)
 {
     if (offset / 2 >= sizeof g.text_map / sizeof g.text_map[0])
         return;
-    g.text_map[offset / 2] = word;
+    g.text_map[offset / 2] = text_cell(word);
 }
 
 /* command 0: a screen loaded: its sets, copies and palettes (a trio each,

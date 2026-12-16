@@ -54,6 +54,16 @@ void video_sprite_tiles_put(uint32_t look, int first, const uint8_t *planar, uns
 /* the cells x.., y.. (w x h) of a map, a word a cell, row by row; or all one word */
 void video_map_put(VideoMap map, unsigned x, unsigned y, unsigned w, unsigned h, const uint16_t *words);
 void video_map_fill(VideoMap map, unsigned x, unsigned y, unsigned w, unsigned h, uint16_t word);
+/* the cells x.., y.. (w x h) of the text layer's map, row by row */
+void video_text_put(unsigned x, unsigned y, unsigned w, unsigned h, const TextCell *cells);
+/* the cell a map word of the cartridge's names (tile bits 0-9, palette 10-12, priority 13, the flips 14 and 15) */
+static inline TextCell text_cell(uint16_t word)
+{
+    return (TextCell){ .tile = word & 0x3FF, .palette = word >> 10 & 7, .priority = word >> 13 & 1,
+                       .hflip = word >> 14 & 1, .vflip = (uint8_t)(word >> 15) };
+}
+/* an upload of the text map's bytes from byte `at` (two a cell, the low first) to its places, made from the cells */
+void video_places_put_text(const VideoPlaces *places, unsigned at);
 /* an upload of the cartridge's tables: its bytes to its places; and the bytes it takes */
 void video_places_put(const VideoPlaces *places, const uint8_t *bytes);
 unsigned video_places_bytes(const VideoPlaces *places);
@@ -123,7 +133,7 @@ void OamDrawActors(void);                   /* 81:9258 */
 
 /* ---- the text layer (video/tilemap.c, screen_tasks.c) ---- */
 
-void TextLayerFill(uint16_t entry);         /* 81:95B8 */
+void TextLayerFill(TextCell cell);          /* 81:95B8 */
 void TextLayerClear(void);                  /* 81:95C8 */
 void VramFillMap(VideoMap map, uint16_t entry);   /* 81:95F5: the map's first 32 x 32 page (the record's $4000, $4800) */
 void TextLayoutShow(int layout);        /* 81:972D: bit 7 blanks it */

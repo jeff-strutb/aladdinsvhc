@@ -37,7 +37,7 @@ enum {
  */
 void ContinuesShow(void)
 {
-    g.text_map[DIGIT_PLACE] = (uint16_t)((g.text_map[DIGIT_PLACE] & 0xFF00) | (uint8_t)(TILE_DIGIT_0 + g.continues));
+    g.text_map[DIGIT_PLACE].tile = (uint16_t)((g.text_map[DIGIT_PLACE].tile & 0x300) | (uint8_t)(TILE_DIGIT_0 + g.continues));
     g.text_map_upload++;
 }
 

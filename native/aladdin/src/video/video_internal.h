@@ -43,7 +43,7 @@ uint8_t video_window_use(uint8_t nibble, uint8_t logic);
 
 /* hud_layer.c: the text layer in a level (VIEW.md 6.2) */
 void hud_layer_init(void);                  /* from video_init */
-void hud_layer_write(unsigned x, unsigned y, unsigned n, const uint16_t *words);   /* n cells of the text map's row y from column x on */
+void hud_layer_write(unsigned x, unsigned y, unsigned n, const nshvc_map_entry *cells);   /* n cells of the text map's row y from column x on */
 void hud_layer_set(nshvc_layer *l, int32_t scroll_x);   /* BG3 `l` drawn in a level's view, its corners' lines cut */
 int32_t video_cropped_rows(void);          /* the split's dark rows cropped from the picture's top; 0 without the split */
 void video_scroll_ease(void);              /* scroll.c: the positions eased while a picture draws between updates */

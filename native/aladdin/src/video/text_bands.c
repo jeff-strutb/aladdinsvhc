@@ -67,7 +67,7 @@ void TextPageDraw(DataRef page, DataRef *places)
 
         for (unsigned i = 0; i < n; i++, word++)
             if (word < 32 * 32)
-                g.text_map[word] = (uint16_t)(l.chars[i] | l.attribute << 8);
+                g.text_map[word] = text_cell((uint16_t)(l.chars[i] | l.attribute << 8));
     } while (--lines & 0xFF);
     g.text_map_upload++;
 }

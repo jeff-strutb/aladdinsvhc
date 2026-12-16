@@ -211,7 +211,7 @@ int Kind81Code(Actor *a)
         a->resume = FLASH_HELD;
         return 8;
     case FLASH_HELD:
-        g.line_effects_on = 0x0E;
+        g.line_effects_on = LINES_ON_LEVEL_1 | LINES_ON_LEVEL_2 | LINES_ON_LEVEL_3;   /* level $11's three tables */
         g.main_layers = 0x15;
         a->resume = FLASH_DOWN;
         return 1;

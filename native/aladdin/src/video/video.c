@@ -367,6 +367,24 @@ void video_sprite_tiles_put(uint32_t look, int first, const uint8_t *planar, uns
     }
 }
 
+static nshvc_map_entry text_entry(TextCell c)
+{
+    return (nshvc_map_entry){ .tile = c.tile, .palette = c.palette, .priority = c.priority, .hflip = c.hflip, .vflip = c.vflip };
+}
+
+void video_text_put(unsigned x, unsigned y, unsigned w, unsigned h, const TextCell *cells)
+{
+    static nshvc_map_entry entries[32 * 32];
+
+    if (!w || !h || !fits("map columns", x, w, map_cols[VIDEO_MAP_TEXT]) || !fits("map rows", y, h, map_rows[VIDEO_MAP_TEXT]))
+        return;
+    for (unsigned i = 0; i < w * h; i++)
+        entries[i] = text_entry(cells[i]);
+    between_map_write(maps[VIDEO_MAP_TEXT], x, y, w, h, entries);
+    for (unsigned r = 0; r < h; r++)
+        hud_layer_write(x, y + r, w, entries + r * w);
+}
+
 void video_map_put(VideoMap map, unsigned x, unsigned y, unsigned w, unsigned h, const uint16_t *words)
 {
     if (!w || !h || !fits("map columns", x, w, map_cols[map]) || !fits("map rows", y, h, map_rows[map]))
@@ -378,8 +396,13 @@ void video_map_put(VideoMap map, unsigned x, unsigned y, unsigned w, unsigned h,
         arena_maps_note(map, x, y, w, h, words);        /* level $11's fight draws from wider copies of these (arena_maps.c) */
         break;
     case VIDEO_MAP_TEXT:
-        for (unsigned r = 0; r < h; r++)                /* the map a level draws its text layer from (hud_layer.c) */
-            hud_layer_write(x, y + r, w, words + r * w);
+        for (unsigned r = 0; r < h; r++) {              /* the map a level draws its text layer from (hud_layer.c) */
+            nshvc_map_entry row[32];
+
+            for (unsigned c = 0; c < w; c++)
+                row[c] = text_entry(text_cell(words[r * w + c]));
+            hud_layer_write(x, y + r, w, row);
+        }
         break;
     case VIDEO_MAP_BACK_TALL:
         for (unsigned r = 0; r < h; r++)
@@ -444,6 +467,39 @@ void video_places_put(const VideoPlaces *p, const uint8_t *bytes)
     }
 }
 
+/* byte `at` of the text map's bytes: a cell's low half (its tile's low 8 bits) or its high (the rest) */
+static uint8_t text_byte(unsigned at)
+{
+    TextCell c = g.text_map[at / 2u];
+
+    return (uint8_t)(at & 1 ? c.tile >> 8 | c.palette << 2 | c.priority << 5 | c.hflip << 6 | c.vflip << 7 : c.tile);
+}
+
+void video_places_put_text(const VideoPlaces *p, unsigned at)
+{
+    for (unsigned i = 0; i < p->count; i++) {
+        const VideoPlace *q = &p->at[i];
+        unsigned from = at + q->skip, n = (unsigned)q->w * q->h;
+
+        if (q->kind == PLACE_MAP && q->object == VIDEO_MAP_TEXT && !(from & 1) && from / 2u + n <= 32 * 32) {
+            video_text_put(q->x, q->y, q->w, q->h, g.text_map + from / 2u);
+        } else if ((q->kind == PLACE_MAP_LOW_BYTES || q->kind == PLACE_MAP_HIGH_BYTES) && n <= 64 * 64 &&
+                   from + n <= 2 * 32 * 32) {
+            static uint8_t halves[64 * 64];
+
+            for (unsigned k = 0; k < n; k++)
+                halves[k] = text_byte(from + k);
+            map_halves_put((VideoMap)q->object, q->kind == PLACE_MAP_HIGH_BYTES, q->x, q->y, q->w, q->h, halves);
+        } else {
+            static int told;
+
+            if (!told)
+                fprintf(stderr, "video: an upload of the text map's bytes to an unhandled place (kind %d): left out\n", (int)q->kind);
+            told = 1;
+        }
+    }
+}
+
 /* the bytes an upload of `p` takes from its source */
 unsigned video_places_bytes(const VideoPlaces *p)
 {
@@ -465,8 +521,8 @@ static void text_map_send(unsigned cells)
 {
     if (cells > 32 * 32)
         cells = 32 * 32;
-    video_map_put(VIDEO_MAP_TEXT, 0, 0, 32, cells / 32, g.text_map);
-    video_map_put(VIDEO_MAP_TEXT, 0, cells / 32, cells % 32, 1, g.text_map + cells / 32 * 32);
+    video_text_put(0, 0, 32, cells / 32, g.text_map);
+    video_text_put(0, cells / 32, cells % 32, 1, g.text_map + cells / 32 * 32);
 }
 
 /* the scroll layers' tile set as the game wrote it (the shadow the snapshot keeps): 32 bytes a tile, SNES planar; NULL if none (video/level_fill.c) */
