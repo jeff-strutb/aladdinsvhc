@@ -7,18 +7,19 @@
 #include "actor/actor.h"
 #include "data/video_tables.h"
 #include "system/state.h"
+#include "video/loaded_graphics.h"
 #include "video/video.h"
 
 #define PICTURE_PARTS_MAX 16     /* the most parts a picture has (the original's queue held 16 records) */
 
-/* a part's bytes: the cartridge's, or the unpacked graphics (the original's
-   bank $7F); NULL (reported) when neither */
+/* a part's bytes: the cartridge's, or the loaded graphics; NULL (reported)
+   when neither */
 static const uint8_t *part_bytes(const PicturePart *p)
 {
     if (p->source.from == FROM_CART)
         return upload_cart_bytes(p->source);
-    if (p->source.from == FROM_UNPACKED && (uint32_t)p->source.at + p->bytes <= sizeof g.unpacked)
-        return &g.unpacked[p->source.at];
+    if (p->source.from == FROM_UNPACKED)
+        return video_graphics_at(p->source.at, p->bytes);
     fprintf(stderr, "video: a picture part of %u bytes at %04X has no source; left out\n", p->bytes, p->source.at);
     return NULL;
 }
@@ -72,8 +73,8 @@ void ActorPictureQueue(Actor *a)
  * WHAT IT DOES: As ActorPictureSend, for an actor whose graphics were
  * unpacked for its kind: when it shows its own picture (bit 6 of its flags)
  * and the picture has changed, writes the picture's graphics, each part's
- * source its list word as an offset from where its kind's graphics went
- * (g.kind_gfx_at).
+ * source its list word as an offset in its kind's graphics
+ * (g.kind_gfx_set).
  */
 void ActorPictureSendFromKind(Actor *a)
 {
@@ -86,11 +87,11 @@ void ActorPictureSendFromKind(Actor *a)
     a->redraw = a->picture;
     n = picture_parts(a->own_pictures, a->picture, parts, PICTURE_PARTS_MAX);
     for (unsigned i = 0; i < n; i++) {
-        uint32_t from = ((uint32_t)g.kind_gfx_at[a->kind] + parts[i].address) % sizeof g.unpacked;
+        const uint8_t *from = video_kind_graphics(a->kind, parts[i].address, parts[i].bytes);
 
         tile += parts[i].tiles_on;
-        if (from + parts[i].bytes <= sizeof g.unpacked)
-            part_put(a, tile, &g.unpacked[from], parts[i].bytes);
+        if (from)
+            part_put(a, tile, from, parts[i].bytes);
     }
 }
 

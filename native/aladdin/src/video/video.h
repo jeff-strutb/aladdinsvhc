@@ -75,7 +75,7 @@ void VramCopy2(int entry);              /* 81:F60D: entry of the second */
 void CopyEntryAsTiles(unsigned table, int entry, VideoTiles set, unsigned first);  /* an entry's bytes as tiles of `set` from `first`,
                                                                                     not where the table puts them (a second place a
                                                                                     screen shows) */
-void UnpackSet(int set);                /* 81:BAF1: packed set to g.unpacked */
+void UnpackSet(int set);                /* 81:BAF1: loads packed set `set` */
 void AnimSetGraphicsUnpack(uint8_t set);    /* 81:BA9E */
 void LevelGraphicsLoad(void);               /* 81:B92D: g.level's graphics */
 /* 81:AF3B Mode7ScreenSetup: Mode 7 from 256 4bpp tiles (8,192 bytes, as the

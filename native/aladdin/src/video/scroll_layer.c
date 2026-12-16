@@ -4,7 +4,7 @@
  * A layer's video map holds a little more than the screen. As the layer
  * scrolls, the column or row of tiles about to come into view is drawn from
  * the level's map: the screen map (g.screen_map.places) places screens, each 16 by
- * 16 metatiles kept in the level tiles (the unpack buffer from its start),
+ * 16 metatiles kept in the level tiles (g.level_tiles),
  * each metatile 2 by 2 tiles in the level's metatiles. Each layer record
  * (g.layers: 0 the play field, 1 the backdrop) keeps four edges, each a
  * place in its video map and the same place in the level's map, and steps

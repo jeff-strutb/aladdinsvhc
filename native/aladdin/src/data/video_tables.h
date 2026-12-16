@@ -18,7 +18,7 @@ uint8_t quarter_sine_step(unsigned step);   /* step < 64 */
 /* where an upload's bytes are, as the original names them by bank */
 typedef enum {
     FROM_CART,                  /* the cartridge's bytes, at `at` in data/'s pool (upload_cart_bytes) */
-    FROM_UNPACKED,              /* g.unpacked at `at` (the original's bank $7F) */
+    FROM_UNPACKED,              /* unpacked graphics: the loaded set or part covering `at` (video_graphics_at) */
     FROM_TEXT_MAP               /* g.text_map at byte `at` (the original's $7E:D800 on) */
 } UploadFrom;
 
@@ -33,7 +33,7 @@ const uint8_t *upload_cart_bytes(UploadSource s);     /* FROM_CART */
    entries) or of table 1 (the same table 37 entries on). Every source is in
    bank $7F. */
 typedef struct VramCopyEntry {
-    uint16_t from;              /* byte offset in g.unpacked */
+    uint16_t from;              /* where in the unpacked graphics (video_graphics_at resolves it) */
     uint16_t bytes;
     VideoPlaces to;             /* where they go */
 } VramCopyEntry;

@@ -19,11 +19,9 @@
 #include "video/video_internal.h"
 #include "video/video_tasks.h"
 
-/* The waves' stray bytes. The original reads each row's wave at $7F:5600 plus an index whose high byte, past the
-   first row, is $FF (the block move before its loop leaves A $FFFF and the index takes A's high byte), so every row
-   but the first reads $7F:5500-$55FF: bytes of the graphics area, 0 on the title (video_mode7_build leaves that page
-   0 for this). Kept: those rows read g.unpacked there, as the original's pictures show. */
-#define WAVES_STRAY_BYTES 0x5500u
+/* The waves' rows past the first. The original meant a sine for them too, but its index ran into bytes of the
+   graphics area that are 0 on the title: their wave is 0, as the original's pictures show. */
+#define WAVES_LATER_ROWS 0
 
 /*
  * @routine 82:871B HdmaChannelFree
@@ -106,7 +104,7 @@ static TaskRun colours_wait(Task *t)
  * step on each frame; from the bottom row up, a row more each frame until
  * the rows below $30 are reached, then all of them.
  * HOW: The rows from the shape's last pair up to its second; the first
- * reads the sine at the phase; the others read WAVES_STRAY_BYTES (see
+ * reads the sine at the phase; the others have WAVES_LATER_ROWS (see
  * there), the index a step down for each row from $30 up.
  */
 static TaskRun waves_frame(Task *t)
@@ -117,7 +115,7 @@ static TaskRun waves_frame(Task *t)
     t->own.waves.phase = (uint16_t)((t->own.waves.phase & 0xFF00) | (uint8_t)(t->own.waves.phase + 1));
     y = t->own.waves.phase;
     for (;;) {
-        uint8_t wave = y < 0x100 ? half_sine((uint8_t)y) : g.unpacked[WAVES_STRAY_BYTES + (y & 0xFF)];
+        uint8_t wave = y < 0x100 ? half_sine((uint8_t)y) : WAVES_LATER_ROWS;
 
         lines_window_row_set(&g.waves_window, x / 2u, (uint8_t)(wave + window_shape_byte(x)),
                              (uint8_t)(wave + window_shape_byte((uint16_t)(x + 1))));

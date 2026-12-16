@@ -336,6 +336,18 @@ typedef struct LayerEdge {
     uint8_t side;               /* +$02: 0 right or down, 1 left or up */
 } LayerEdge;
 
+/* a piece of unpacked graphics that is loaded (video/unpack.c): which, and the places the cartridge's copy and upload
+   tables name its bytes by */
+typedef enum { GRAPHICS_SET, GRAPHICS_ANIM_SET, GRAPHICS_LEVEL_TILES, GRAPHICS_LEVEL_KEPT } GraphicsKind;
+#define GRAPHICS_LOADED 128
+typedef struct LoadedGraphics {
+    uint16_t place, length;     /* the tables' places it covers */
+    uint16_t skip;              /* the piece's byte at `place` */
+    uint16_t id;                /* the set, animation set or level */
+    uint8_t what;               /* GraphicsKind */
+    uint8_t part;               /* GRAPHICS_LEVEL_TILES: which part */
+} LoadedGraphics;
+
 /* The maps and tile sets a layer can show (VideoMap, VideoTiles) are video/video_art.h's. */
 
 /* A value sequence ($1645 + 16 n, ten; level/sequences.c): a list of
@@ -519,9 +531,10 @@ typedef struct GameState {
     uint8_t mode7_scale[4];     /* $0825-$0828: a's, b's, c's and d's scale, 256ths (negated as the original's multiplier took it) */
     uint8_t frame_ready;        /* $0857: nonzero, the frame's sprites and layer edges go to the picture */
     uint8_t uploads_held;       /* $0403: nonzero, the value sequences' tiles wait (cleared at each frame's end) */
-    uint8_t unpacked[57344];    /* $7F:0000-$7F:DFFF: graphics unpacked from the cartridge, at the original's places */
+    LoadedGraphics loaded_graphics[GRAPHICS_LOADED]; /* the unpacked graphics that are loaded (video/unpack.c) */
+    uint8_t loaded_graphics_count;
     uint8_t sprites_take_bg2_shift; /* $1A16: 8, the sprites move with BG2's shifts ($1A20, $1A24); 0 BG1's */
-    uint16_t unpack_next;       /* $006B: where in unpacked the next kept part or actor set's graphics go */
+    uint16_t unpack_next;       /* $006B: the tables' place the next actor set's graphics are loaded at */
     uint16_t bg1_x_shift;       /* $1A18: added to BG1's x as it goes to the picture */
     uint16_t layer_offset_y;    /* $1A1C: added to BG1's y */
     uint16_t bg2_x_shift;       /* $1A20 */
@@ -770,7 +783,7 @@ typedef struct GameState {
     uint8_t actor_pictures[24576]; /* $7E:2000: the level's sets' picture lists (at most 22,329 B, levels 0-63); picture_gfx is an offset here */
     uint16_t anim_data[2048];   /* $7E:B000: the level's sets' animation tables and frames (at most 1,219 words): time low, picture high */
     /* by kind, its sprite graphics in the level */
-    uint16_t kind_gfx_at[256];  /* $7F:E500: where its graphics were unpacked, in video's unpack buffer */
+    uint8_t kind_gfx_set[256];  /* $7F:E500: the animation set whose graphics are loaded for it (video/unpack.c); 0 none */
     uint32_t kind_look[256];    /* $7F:E700: its sprite attributes (palette in bits 9-11); bit 15 set once loaded; bits 16 up its slot when 5 or more */
     uint8_t kind_extra_slots[256]; /* $7F:E900: the palette slots it needs past its first (0-2) */
     uint8_t kind_palette[256];  /* $7F:EA00: its palette among the actors' palettes, by its placements' variant */
