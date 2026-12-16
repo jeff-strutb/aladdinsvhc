@@ -150,6 +150,7 @@ static void decode_all(void)
     level_tables_decode();
     level_maps_decode();
     graphics_decode();
+    mode7_screens_decode();            /* from the unpacked sets */
     scroll_tables_decode();
     parallax_tables_decode();
     system_tables_decode();

@@ -60,6 +60,7 @@ void video_tables_decode(void);
 void level_tables_decode(void);
 void level_maps_decode(void);
 void graphics_decode(void);
+void mode7_screens_decode(void);
 void scroll_tables_decode(void);
 void parallax_tables_decode(void);
 void system_tables_decode(void);

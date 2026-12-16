@@ -1,5 +1,6 @@
 /* graphics.c: decodes data/graphics.c's tables (convert.h) */
 #include "data/graphics.c"
+#include <stdlib.h>
 #include "convert.h"
 
 /* PaletteLoad's table at $84:C000: 98 entries of 6 bytes (where the colours are, from $84:C000; how many words; the
@@ -33,20 +34,51 @@ static uint16_t groups_of(uint16_t length)
     return (uint16_t)(((uint16_t)(length + 7u) & 0xFFF8u) >> 3);
 }
 
-/* the packed stream at the original's bank and address: its bytes, as many as `groups` take */
-static DataRef packed_ref(uint8_t bank, uint16_t addr, uint16_t groups)
+/* the graphics blob: each piece unpacked, appended once (a piece the same as one already there is that one) */
+static GraphicsRef *blob_refs;
+static uint32_t blob_ref_count, blob_ref_room, blob_room;
+
+static GraphicsRef blob_add(const uint8_t *bytes, uint32_t length)
 {
-    uint32_t at = cart_offset(bank, addr), end = at;
-    DataRef r;
+    GraphicsRef r;
+
+    for (uint32_t i = 0; i < blob_ref_count; i++)
+        if (blob_refs[i].length == length && !memcmp(graphics_blob + blob_refs[i].at, bytes, length))
+            return blob_refs[i];
+    r.at = graphics_blob_bytes;
+    r.length = length;
+    graphics_blob = convert_grow(graphics_blob, &blob_room, graphics_blob_bytes + length + 1, 1);
+    memcpy(graphics_blob + graphics_blob_bytes, bytes, length);
+    graphics_blob_bytes += length;
+    blob_refs = convert_grow(blob_refs, &blob_ref_room, blob_ref_count + 1, sizeof *blob_refs);
+    blob_refs[blob_ref_count++] = r;
+    return r;
+}
+
+/* the original's unpack, UnpackGroup: `groups` groups of a flag byte and a fill byte, then a byte for each set flag bit;
+   a group's 8 bytes take, from bit 7 down, the next of those bytes for a set bit and the fill byte for a clear one.
+   Returns the bytes it made (8 a group), from the cartridge at `at`. */
+static void unpack_groups(uint32_t at, uint16_t groups, uint8_t *out)
+{
+    uint32_t n = 0;
 
     for (uint16_t g = 0; g < groups; g++) {
-        uint8_t flags = cart8(end);
+        uint8_t flags = cart8(at++), fill = cart8(at++);
 
-        end += 2;
-        for (; flags; flags &= (uint8_t)(flags - 1))
-            end++;
+        for (int i = 0; i < 8; i++, flags = (uint8_t)(flags << 1))
+            out[n++] = flags & 0x80 ? cart8(at++) : fill;
     }
-    r.at = pool_ref(at, end - at);
+}
+
+/* the packed stream at the original's bank and address, unpacked */
+static GraphicsRef unpacked_ref(uint8_t bank, uint16_t addr, uint16_t groups)
+{
+    uint8_t *bytes = convert_alloc(8u * groups);
+    GraphicsRef r;
+
+    unpack_groups(cart_offset(bank, addr), groups, bytes);
+    r = blob_add(bytes, 8u * groups);
+    free(bytes);
     return r;
 }
 
@@ -64,30 +96,37 @@ static void level_graphics_decode(void)
 {
     for (uint16_t level = 0; level < LEVEL_GRAPHICS; level++) {
         LevelGraphics *l = &level_graphics[level];
-        uint16_t list = level_list(level), kept;
+        uint16_t list = level_list(level), kept, kept_count;
+        uint32_t length = 0;
+        uint8_t *bytes;
 
         l->vram_count = lg8(list);
         l->vram = convert_alloc(l->vram_count * sizeof *l->vram);
         for (unsigned i = 0; i < l->vram_count; i++) {
             uint16_t e = (uint16_t)(list + 7u * i);
-            LevelVramPart *p = &l->vram[i];
+            LevelVramStored *p = &l->vram[i];
+            uint16_t groups;
 
             p->bytes = lg16((uint16_t)(e + 4));
-            p->packed.groups = groups_of(p->bytes);
-            p->packed.src = packed_ref(lg8((uint16_t)(e + 3)), lg16((uint16_t)(e + 1)), p->packed.groups);
+            groups = groups_of(p->bytes);
+            p->graphics = unpacked_ref(lg8((uint16_t)(e + 3)), lg16((uint16_t)(e + 1)), groups);
             video_places_into(&p->to, lg16((uint16_t)(e + 6)), p->bytes / 2u, 0);
         }
         /* with no parts to video memory the original ends there and keeps none */
         kept = (uint16_t)(list + 7u * l->vram_count);
-        l->kept_count = l->vram_count ? lg8((uint16_t)(kept + 1)) : 0;
-        l->kept = convert_alloc(l->kept_count * sizeof *l->kept);
-        for (unsigned i = 0; i < l->kept_count; i++) {
+        kept_count = l->vram_count ? lg8((uint16_t)(kept + 1)) : 0;
+        for (unsigned i = 0; i < kept_count; i++)
+            length += 8u * groups_of(lg16((uint16_t)(kept + 5u * i + 5)));
+        bytes = convert_alloc(length);
+        for (unsigned i = 0, at = 0; i < kept_count; i++) {
             uint16_t e = (uint16_t)(kept + 5u * i);
-            PackedGraphics *p = &l->kept[i];
+            uint16_t groups = groups_of(lg16((uint16_t)(e + 5)));
 
-            p->groups = groups_of(lg16((uint16_t)(e + 5)));
-            p->src = packed_ref(lg8((uint16_t)(e + 4)), lg16((uint16_t)(e + 2)), p->groups);
+            unpack_groups(cart_offset(lg8((uint16_t)(e + 4)), lg16((uint16_t)(e + 2))), groups, bytes + at);
+            at += 8u * groups;
         }
+        l->kept = blob_add(bytes, length);
+        free(bytes);
     }
 }
 
@@ -99,12 +138,11 @@ static void unpack_sets_decode(void)
 {
     for (unsigned set = 0; set < 256; set++) {
         uint32_t e = cart_offset(UNPACK_SETS_BANK, (uint16_t)(UNPACK_SETS_ADDR + 7u * set));
-        UnpackSetEntry *u = &unpack_sets[set];
+        UnpackSetStored *u = &unpack_sets[set];
 
         u->to = cart16(e);
-        u->packed.groups = groups_of(cart16(e + 5));
         /* from set 50 the bytes are not sets */
-        u->packed.src = packed_ref(cart8(e + 4), cart16(e + 2), set < UNPACK_SETS ? u->packed.groups : 0);
+        u->graphics = unpacked_ref(cart8(e + 4), cart16(e + 2), set < UNPACK_SETS ? groups_of(cart16(e + 5)) : 0);
     }
 }
 
@@ -120,11 +158,10 @@ static void anim_graphics_decode(void)
 {
     for (unsigned set = 0; set < 256; set++) {
         uint32_t e = cart_offset(ANIM_GFX_BANK, (uint16_t)(ANIM_GFX_PARTS + anim_entry((uint8_t)set)));
-        AnimSetGraphics *a = &anim_graphics[set];
+        AnimSetStored *a = &anim_graphics[set];
 
         a->length = cart16(e);
-        a->packed.groups = (uint16_t)((a->length & 0x3FFFu) >> 3);
-        a->packed.src = packed_ref(cart8(e + 4), cart16(e + 2), a->packed.groups);
+        a->graphics = unpacked_ref(cart8(e + 4), cart16(e + 2), (uint16_t)((a->length & 0x3FFFu) >> 3));
         for (unsigned v = 0; v < VARIANTS; v++) {
             /* the original's long sum: $82:AC5D + (the entry's offset + the variant, in 16 bits) */
             uint32_t at = ((uint32_t)ANIM_GFX_BANK << 16 | (ANIM_GFX_PARTS + 5u)) + (uint16_t)(anim_entry((uint8_t)set) + v);
@@ -136,6 +173,8 @@ static void anim_graphics_decode(void)
 
 void graphics_decode(void)
 {
+    graphics_blob_bytes = 0;            /* made again for the second pass */
+    blob_ref_count = 0;
     palette_loads_decode();
     level_graphics_decode();
     unpack_sets_decode();
