@@ -1,9 +1,9 @@
 /*
  * mode7_source.c: what Mode7ScreenSetup reads. The original reads the 256
- * tiles and the 32 x 32 map back from video memory (the first 8,192 bytes
- * and the words from $4000); video/ takes them from the caller (video.h), so
- * the screens that put up a Mode 7 picture copy their graphics through
- * VramCopyKept, which keeps what lands in those places.
+ * tiles and the 32 x 32 map back from video memory (the layers' tiles 0-255
+ * and the backdrop map's first screen); video/ takes them from the caller
+ * (video.h), so the screens that put up a Mode 7 picture copy their
+ * graphics through VramCopyKept, which keeps what lands in those places.
  */
 #include <string.h>
 
@@ -13,39 +13,39 @@
 #include "video/video.h"
 #include "system/runahead.h"
 
-#define TILE_WORDS 0x1000           /* video words $0000-$0FFF: the 256 tiles */
-#define MAP_AT 0x4000               /* the picture's map, 32 x 32 words */
-#define MAP_WORDS 0x400
+#define KEPT_TILES 256              /* the layers' tiles 0-255, 32 bytes each */
+#define KEPT_CELLS 32               /* the backdrop map's first screen, 32 x 32 words */
 
-static uint8_t kept_tiles[2 * TILE_WORDS];
+static uint8_t kept_tiles[KEPT_TILES * 32];
 RUNAHEAD_KEEP(kept_tiles)
-static uint8_t kept_map[2 * MAP_WORDS];
+static uint8_t kept_map[KEPT_CELLS * KEPT_CELLS * 2];
 RUNAHEAD_KEEP(kept_map)
 
-/* what part of entry e lies inside [lo, lo + n) words, into `into` */
-static void keep(const VramCopyEntry *e, unsigned lo, unsigned n, uint8_t *into)
+/* what of a copy's place `p` (its bytes from `from`) lies in the kept tiles or map, into them */
+static void keep(const VideoPlace *p, const uint8_t *from)
 {
-    unsigned from, words;
+    if (p->kind == PLACE_TILES && p->object == VIDEO_TILES_LOW && p->first < KEPT_TILES) {
+        unsigned n = p->first + p->count <= KEPT_TILES ? p->count : KEPT_TILES - p->first;
 
-    if (e->to >= lo + n || e->to + e->words <= lo)
-        return;
-    from = e->to > lo ? 0 : lo - e->to;
-    words = e->words - from;
-    if (e->to + from + words > lo + n)
-        words = lo + n - (e->to + from);
-    memcpy(&into[2 * (e->to + from - lo)], &g.unpacked[e->from + 2 * from], 2 * words);
+        memcpy(&kept_tiles[32u * p->first], from, 32u * n);
+    } else if (p->kind == PLACE_MAP && p->object == VIDEO_MAP_BACK && p->x < KEPT_CELLS && p->y < KEPT_CELLS) {
+        for (unsigned r = 0; r < p->h && p->y + r < KEPT_CELLS; r++)
+            memcpy(&kept_map[2u * ((p->y + r) * KEPT_CELLS + p->x)], from + 2u * r * p->w, 2u * p->w);
+    }
 }
 
 /*
  * VramCopyKept: VramCopy (table 0) or VramCopy2 (table 1) of an entry that
- * also keeps what it puts at video words $0000-$0FFF or $4000-$43FF.
+ * also keeps what it puts in the layers' tiles 0-255 or the backdrop map's
+ * first screen.
  */
 void VramCopyKept(unsigned table, int entry)
 {
     VramCopyEntry e = vram_copy_entry(table, (unsigned)entry);
 
-    keep(&e, 0, TILE_WORDS, kept_tiles);
-    keep(&e, MAP_AT, MAP_WORDS, kept_map);
+    if ((uint32_t)e.from + e.bytes <= sizeof g.unpacked)
+        for (unsigned i = 0; i < e.to.count; i++)
+            keep(&e.to.at[i], &g.unpacked[e.from + e.to.at[i].skip]);
     if (table == 0)
         VramCopy(entry);
     else

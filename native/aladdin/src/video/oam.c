@@ -14,7 +14,7 @@
 #include "video/view.h"
 
 #define SPRITES 128             /* the original's sprites, at its view */
-#define FLASH_PALETTE 0x0A00    /* palette 5, as the tile word's bits */
+#define FLASH_PALETTE 5         /* the flash palette */
 
 /* the sprites not yet used this frame (the original's $084D) */
 static uint32_t sprites_free;
@@ -239,7 +239,7 @@ static void draw_actor(const Actor *a)
 
     if ((a->anim_flags & 0x10) && (g.sprite_flicker & 0x01))
         return;
-    palette = (uint16_t)(a->look & 0x0E00);
+    palette = (uint16_t)(a->look >> 9 & 7);         /* the look's palette */
     if ((a->anim_flags & 0x20) && (g.sprite_flicker & 0x02))
         palette = FLASH_PALETTE;
     n = actor_pieces(a, &p);
@@ -248,20 +248,19 @@ static void draw_actor(const Actor *a)
     sprites_free -= n;
     at_x = (int16_t)((uint16_t)(a->x >> 8) - (uint16_t)origin_x);
     at_y = (int16_t)((uint16_t)(a->y >> 8) - (uint16_t)origin_y);
-    base = (uint16_t)(a->look & 0x01FF);
-    priority = (uint16_t)(((a->flags << 8) ^ 0x3000) & 0x3000);
+    base = (uint16_t)(a->look & 0x01FF);            /* the look's first tile */
+    priority = (uint16_t)((~a->flags >> 4) & 3);    /* +$09 bits 4-5, turned over */
     for (unsigned i = 0; i < n; i++, p++) {
         int16_t x = (int16_t)(at_x + (mirrored ? p->x_mirrored : p->x));
         int16_t y = (int16_t)(at_y + p->y);
-        uint16_t word;
+        /* the piece's tile and its flags, the look's first tile added: an add that runs past tile 511 carries into the
+           palette and the flips, as the original's did */
+        uint16_t tile = (uint16_t)(p->tile + base);
+        unsigned piece_palette = (tile >> 9 & 7) | palette;
         nshvc_sprite *s;
 
         if (y < -32 - view.dy || y >= VIEW_ORIGINAL_H + view.dy)
             continue;                   /* off the view's height (the original's screen is dy down in it) */
-        word = (uint16_t)(((p->tile + base) & 0xCFFF) | priority);
-        if (mirrored)
-            word ^= 0x4000;
-        word |= palette;
         owner[g.sprite_count] = (uint8_t)(a - g.actors);
         anchor[g.sprite_count][0] = at_x;
         anchor[g.sprite_count][1] = at_y;
@@ -275,15 +274,15 @@ static void draw_actor(const Actor *a)
         if (slot) {
             s->tiles = video_slot_tiles(slot);
             s->tile = (uint16_t)(SLOT_TILES * ((slot - 5) % SLOT_SET_SLOTS) + (p->tile & 0x1FF));
-            s->palette = (word & SLOT_PALETTE_BITS) == SLOT_PALETTE_BITS ? slot + 3 : (uint32_t)(word >> 9 & 7);
+            s->palette = piece_palette == SLOT_OWN_PALETTE ? slot + 3 : (uint32_t)piece_palette;
         } else {
             s->tiles = video_sprite_tiles();
-            s->tile = (uint16_t)(256 + (word & 0x1FF));
-            s->palette = (uint8_t)(word >> 9 & 7);
+            s->tile = (uint16_t)(256 + (tile & 0x1FF));
+            s->palette = (uint8_t)piece_palette;
         }
-        s->priority = (uint8_t)(word >> 12 & 3);
-        s->hflip = (uint8_t)(word >> 14 & 1);
-        s->vflip = (uint8_t)(word >> 15 & 1);
+        s->priority = (uint8_t)priority;
+        s->hflip = (uint8_t)((tile >> 14 & 1) ^ (unsigned)mirrored);
+        s->vflip = (uint8_t)(tile >> 15 & 1);
     }
 }
 

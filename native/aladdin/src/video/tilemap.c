@@ -39,13 +39,10 @@ void TextLayerClearFront(void)
 
 /*
  * @routine 81:95F5 VramFillMap
- * WHAT IT DOES: Fills a map's first 32 x 32 page with one map word (the
- * record's callers name $4000 and $4800: the backdrop's and the play
- * field's).
+ * WHAT IT DOES: Fills a map's first 32 x 32 screen with one map word (the
+ * record's callers name the backdrop's and the play field's).
  */
 void VramFillMap(VideoMap map, uint16_t entry)
 {
-    static const uint16_t first_word[VIDEO_MAP_KINDS] = { 0x4000, 0x4800, 0x5C00 };
-
-    vram_fill(first_word[map], entry, 32 * 32);
+    video_map_fill(map, 0, 0, 32, 32, entry);
 }

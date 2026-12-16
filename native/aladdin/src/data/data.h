@@ -20,13 +20,11 @@
 
 #include <stdint.h>
 
+#include "video/video_art.h"
+
 /* where more of the cartridge's data is, as the data itself names it; opaque
    outside data/ */
 typedef struct DataRef { uint32_t at; } DataRef;
-
-/* the snapshot writes a pointer into the cartridge image as its offset, and takes it back */
-int data_cart_offset(const void *p, uint32_t *offset);      /* 1 when p is in the image */
-const uint8_t *data_cart_ptr(uint32_t offset);              /* NULL past the image */
 
 void data_load(void);           /* at init; ends the run with a message when cart.dat is missing or short */
 
@@ -74,9 +72,15 @@ uint32_t unpack_graphics(PackedGraphics p, uint8_t *out);   /* writes p.groups *
 typedef struct LevelVramPart {
     PackedGraphics packed;
     uint16_t bytes;             /* how many of the unpacked bytes go */
-    uint16_t to;                /* the VRAM word address they go to */
+    VideoPlaces to;             /* where they go (the layers' tiles) */
 } LevelVramPart;
 #define LEVEL_GRAPHICS 66       /* the levels the table has (its first list starts after 66 words) */
+
+/* the places a block of `words` words (or with `halves` 1 or 2, `words` low or high bytes) the original sent to video
+   word address `address` goes to (video_tables.c): the one decoder of the original's video addresses, for the
+   cartridge's tables and the scroll layers' records, which keep such addresses */
+VideoPlaces video_places_of(uint16_t address, uint32_t words, int halves);
+
 unsigned level_vram_parts(uint16_t level);
 LevelVramPart level_vram_part(uint16_t level, unsigned i);
 unsigned level_kept_parts(uint16_t level);

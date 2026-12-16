@@ -142,9 +142,9 @@ void AnimStep(Actor *a);        /* 81:912B: one frame of time on */
 #define ACTOR_RETURNS (-1)      /* back to its caller (the original's C clear where it says) */
 #define ACTOR_RETURNS_C (-2)    /* back to its caller with the original's C set */
 
-/* Own bytes the shared routines use (actor_own.h's OwnPlace): OWN_11, hits
-   it takes (a stomp takes one); OWN_35-OWN_36, where ActorStompedByPlayer
-   keeps a->resume (low byte first). */
+/* Own bytes the shared routines use (kind_own.h's OwnHead): own.head.health,
+   hits it takes (a stomp takes one); own.head.stomped_at, where
+   ActorStompedByPlayer keeps a->resume. */
 
 /* range of the camera's point (actor_range.c, wait_step.c) */
 bool ActorInRange(const Actor *a, uint8_t at);      /* 83:962C: true in range of the point by box `at` (8 bytes a box) */

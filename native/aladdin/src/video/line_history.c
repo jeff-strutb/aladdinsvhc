@@ -65,8 +65,9 @@ void LineHistoryClear(void)
  * WHAT IT DOES: Pushes actor `a`'s height into the list: the older 31
  * entries move down one, the new head is its y less 256, in 9 bits, with
  * bit 14 set; the y less 256 whole goes to the backdrop layer's scroll y
- * pixels (the original's $18CD); the upload is asked for. (Native: the
- * height also goes whole to the head of floor_heights.)
+ * pixels (the original's $18CD); the text map's last two rows go to the
+ * text layer. (Native: the height also goes whole to the head of
+ * floor_heights.)
  */
 void ActorYHistoryPush(const Actor *a)
 {
@@ -76,7 +77,7 @@ void ActorYHistoryPush(const Actor *a)
         g.text_map[HISTORY_AT + i] = g.text_map[HISTORY_AT + i - 1];
     g.layers[1].scroll_y = (g.layers[1].scroll_y & 0xFFu) | (uint32_t)y << 8;
     g.text_map[HISTORY_AT] = (uint16_t)((y & 0x01FF) | 0x4000);
-    g.vram_upload_number = UPLOAD_LAST_ROWS;
+    VideoUploadNumbered(UPLOAD_LAST_ROWS);
     memmove(&floor_heights[1], &floor_heights[0], (FLOOR_HEIGHTS - 1) * sizeof floor_heights[0]);
     floor_heights[0] = (int16_t)y;
 }

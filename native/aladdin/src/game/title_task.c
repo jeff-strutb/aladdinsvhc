@@ -12,6 +12,8 @@
 #include "system/task.h"
 #include "system/unconverted.h"
 
+#define TITLE_MODE7_TILES 0x0800 /* where the title's Mode 7 tiles are unpacked (its set's unpack table puts them there) */
+#define TITLE_MODE7_MAP 0x0000   /* and its map */
 #define FADE_SLOT 1             /* the screen's fades */
 #define ZOOM_SLOT 3             /* the Mode 7 zoom */
 #define MENU_EFFECT_SLOT 4      /* the menu's window effect */
@@ -149,7 +151,7 @@ TaskRun TitleTask(Task *t)
         case TITLE_SETUP:
             g.play_mode = 0;
             g.level_restart = 0;
-            NmiDisable();
+            FrameWorkOff();
             ScreenBlank();
             ScrollStateClear();
             OamBufferClear();
@@ -165,21 +167,25 @@ TaskRun TitleTask(Task *t)
             g.main_layers = 0;
             g.sub_layers = 0;
             UnpackSet(1);
-            VramCopy(0);
+            /* copy 0 (the table puts it in the text layer's tiles, video address $5000) as the high set's tiles 0-127,
+               the second place the console showed it in: the title's BG1 draws its 4-bit rows from the high set (its
+               tiles named the text layer's, at 4 bits: layer_objects in video.c). Its first place, the text layer's own
+               tiles, no screen shows from this copy (measured over every recorded play) */
+            CopyEntryAsTiles(0, 0, VIDEO_TILES_HIGH, 0);
             UnpackSet(4);
             VramCopy(3);
             VramCopy(7);
             UnpackSet(0x2F);
             VramCopy(5);
             PaletteLoad(8);
-            NmiEnable();
+            FrameWorkOn();
             *at = TITLE_MODE7;
             return task_wait(t, 1);
         case TITLE_MODE7:
             /* 81:AF3B Mode7ScreenSetup, from the sources: set 4's tiles (unpacked at
                $0800, VramCopy 7 sent them to video address 0) and its map ($0000, sent
                to $4000 by VramCopy 3) */
-            video_mode7_screen_setup(0, &g.unpacked[0x0800], &g.unpacked[0x0000]);
+            video_mode7_screen_setup(0, &g.unpacked[TITLE_MODE7_TILES], &g.unpacked[TITLE_MODE7_MAP]);
             g.blank = 0;
             g.brightness = 0;
             FrameStep();
@@ -211,12 +217,12 @@ TaskRun TitleTask(Task *t)
                 actor_place_whole(a, 0x80, 0x80);
                 g.m7_centre_x = 0x80;
                 g.m7_centre_y = 0xB0;
-                NmiDisable();
+                FrameWorkOff();
                 ScreenBlank();
                 PaletteLoad(0x4C);
                 UnpackSet(0x22);
                 VramCopy(36);
-                NmiEnable();
+                FrameWorkOn();
                 g.blank = 0;
                 SongPlay(0x14);
             }

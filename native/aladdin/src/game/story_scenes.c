@@ -201,7 +201,7 @@ static void scene_screen(Task *t, uint8_t scene)
     OpeningScene s = ending_scene(scene);
 
     g.main_layers = SHOW_LAYERS;
-    NmiDisable();
+    FrameWorkOff();
     ScreenBlank();
     OamBufferClear();
     ScrollStateClear();
@@ -225,7 +225,7 @@ static void scene_screen(Task *t, uint8_t scene)
         t->own.ending_story.end_sound = 0;
         t->own.ending_story.end_wait = 0;
     }
-    NmiEnable();
+    FrameWorkOn();
 }
 
 enum { E_START, E_WAITED, E_DARK, E_SCENE, E_RUN, E_END_WAIT, E_SCENE_DARK, E_IRIS };
@@ -260,7 +260,7 @@ TaskRun EndingStory(Task *t)
             r = Wait64Frames(t);
             if (r != TASK_GOES_ON)
                 return r;
-            NmiDisable();
+            FrameWorkOff();
             ScreenBlank();
             ScrollStateClear();
             OamBufferClear();
@@ -271,7 +271,7 @@ TaskRun EndingStory(Task *t)
             UnpackSet(1);
             VramCopy(0);
             PaletteLoad(0x5A);
-            NmiEnable();
+            FrameWorkOn();
             t->param = 0;
             *at = E_SCENE;
             /* fall through */

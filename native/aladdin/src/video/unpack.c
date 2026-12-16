@@ -40,11 +40,11 @@ void UnpackSet(int set)
 
 /*
  * @routine 81:B92D LevelGraphicsLoad
- * WHAT IT DOES: Loads the level's graphics: each part for video memory
- * unpacked to the buffer's start and its bytes copied to its video
- * address; then the parts kept unpacked, one after another from $5800 of
+ * WHAT IT DOES: Loads the level's graphics: each part for the layers'
+ * tiles unpacked to the buffer's start and its bytes copied to its place
+ * there; then the parts kept unpacked, one after another from $5800 of
  * the buffer, where the actors' graphics go on (g.unpack_next). With no
- * parts for video memory it does nothing more.
+ * parts for the tiles it does nothing more.
  * HOW: LevelGraphicsLoadEnd (81:B9F1), its shared way out, folded in.
  */
 void LevelGraphicsLoad(void)
@@ -57,7 +57,7 @@ void LevelGraphicsLoad(void)
         LevelVramPart p = level_vram_part(g.level, i);
 
         (void)unpack(p.packed, 0x0000);
-        vram_write(p.to, &g.unpacked[0], p.bytes / 2u, VRAM_WORDS);
+        video_places_put(&p.to, &g.unpacked[0]);
     }
     g.unpack_next = 0x5800;
     n = level_kept_parts(g.level);

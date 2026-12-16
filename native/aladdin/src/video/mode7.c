@@ -37,11 +37,6 @@ static void sine_table_build(void)
         sine[48 + j] = n;
         cosine[32 + j] = n;
     }
-    /* where the original keeps them, its bank $7F's $4F00 on (g.unpacked) */
-    for (int i = 0; i < 129; i++) {
-        g.unpacked[0x4F00 + 2 * i] = (uint8_t)table[i];
-        g.unpacked[0x4F00 + 2 * i + 1] = (uint8_t)((uint16_t)table[i] >> 8);
-    }
 }
 
 int16_t video_sine(unsigned step)
@@ -78,5 +73,5 @@ void video_mode7_screen_setup(uint8_t row_flag, const uint8_t *planar_tiles, con
     g.m7_centre_y = 0x0040;
     for (int i = 0; i < 4; i++)
         g.m7_matrix[i] = 0;
-    g.nmi_on = 1;
+    g.frame_work_on = 1;
 }

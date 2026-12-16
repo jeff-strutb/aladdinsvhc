@@ -30,6 +30,23 @@ void data_load(void)
         fprintf(stderr, "cart.dat is %u bytes, not %u: run tools/extract_assets.py again\n", got, CART_SIZE);
         exit(1);
     }
+    actor_tables_decode();
+    actor_a_tables_decode();
+    kinds_b_tables_decode();
+    kinds_c_tables_decode();
+    kinds_d_tables_decode();
+    kinds_e_tables_decode();
+    player_tables_decode();
+    game_tables_decode();
+    video_tables_decode();
+    level_tables_decode();
+    level_maps_decode();
+    graphics_decode();
+    scroll_tables_decode();
+    parallax_tables_decode();
+    system_tables_decode();
+    input_tables_decode();
+    sound_lists_decode();
 }
 
 uint32_t cart_offset(uint8_t bank, uint16_t addr)
@@ -40,22 +57,6 @@ uint32_t cart_offset(uint8_t bank, uint16_t addr)
 const uint8_t *cart_at(uint32_t offset)
 {
     return &cart[offset % CART_SIZE];
-}
-
-/* whether `p` points into the cartridge image, and where (the snapshot writes such a pointer as its offset) */
-int data_cart_offset(const void *p, uint32_t *offset)
-{
-    const uint8_t *b = (const uint8_t *)p;
-
-    if (b < cart || b >= cart + CART_SIZE)
-        return 0;
-    *offset = (uint32_t)(b - cart);
-    return 1;
-}
-
-const uint8_t *data_cart_ptr(uint32_t offset)
-{
-    return offset < CART_SIZE ? &cart[offset] : NULL;
 }
 
 uint8_t cart8(uint32_t offset)
