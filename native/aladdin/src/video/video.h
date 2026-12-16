@@ -88,13 +88,10 @@ void CopyEntryAsTiles(unsigned table, int entry, VideoTiles set, unsigned first)
 void UnpackSet(int set);                /* 81:BAF1: loads packed set `set` */
 void AnimSetGraphicsUnpack(uint8_t set);    /* 81:BA9E */
 void LevelGraphicsLoad(void);               /* 81:B92D: g.level's graphics */
-/* 81:AF3B Mode7ScreenSetup: Mode 7 from 256 4bpp tiles (8,192 bytes, as the
-   original's video memory held them from 0) and a 32 x 32 map's words (2,048
-   bytes, as it held them from $4000), which the caller names: the record
-   read them back from video memory (Jeff, 2026-11-19). Declared here as
-   Mode7ScreenSetup once the title's call passes them; until then it is
-   video_mode7_screen_setup. */
-void video_mode7_screen_setup(uint8_t row_flag, const uint8_t *planar_tiles, const uint8_t *map_words);
+/* 81:AF3B Mode7ScreenSetup: Mode 7 from the picture the caller names (data.h's Mode7Screen): the original reads its
+   256 tiles and 32 x 32 map back from video memory and converts them; game.dat holds the result (Jeff, 2026-11-19).
+   Declared here as Mode7ScreenSetup once the title's call passes them; until then it is video_mode7_screen_setup. */
+void video_mode7_screen_setup(Mode7Screen screen);
 void Mode7ScreenSetup(uint8_t row_flag);    /* the title's call until then: system/'s placeholder */
 
 /* ---- palettes (video/palette.c, palette_cycles.c) ---- */

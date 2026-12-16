@@ -546,31 +546,10 @@ void video_mode7_off(void)
     mode7_outside = 0;
 }
 
-void video_mode7_build(uint8_t row_flag, const uint8_t *planar, const uint8_t *map_words)
+void video_mode7_build(const uint8_t *pixels, const uint8_t *cells)
 {
-    /* the pixels: each of the 256 tiles a byte a pixel, its colours in the
-       palette row the table gives for its row of 16 in the sheet */
-    for (int t = 0; t < 256; t++) {
-        const uint8_t *tile = planar + 32 * t;
-        uint8_t row = mode7_palette_row((uint8_t)((t >> 4) | row_flag));
-
-        for (int y = 0; y < 8; y++) {
-            uint8_t p0 = tile[2 * y], p1 = tile[2 * y + 1];
-            uint8_t p2 = tile[16 + 2 * y], p3 = tile[16 + 2 * y + 1];
-
-            for (int x = 0; x < 8; x++) {
-                int bit = 7 - x;
-                uint8_t px = (uint8_t)((p0 >> bit & 1) | (p1 >> bit & 1) << 1 | (p2 >> bit & 1) << 2 | (p3 >> bit & 1) << 3);
-
-                mode7_pixels[t * 64 + y * 8 + x] = px ? (uint8_t)(px | row) : 0;
-            }
-        }
-    }
-    /* the map: all tile 0, then the 32 x 32 map's words' low bytes at its top left */
-    memset(mode7_cells, 0, sizeof mode7_cells);
-    for (int y = 0; y < 32; y++)
-        for (int x = 0; x < 32; x++)
-            mode7_cells[y * 128 + x] = map_words[2 * (y * 32 + x)];
+    memcpy(mode7_pixels, pixels, sizeof mode7_pixels);
+    memcpy(mode7_cells, cells, sizeof mode7_cells);
     mode7_cells_changed = mode7_pixels_changed = 1;
     mode7_outside = 1;
 }

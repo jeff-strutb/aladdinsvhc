@@ -29,7 +29,6 @@
 static uint8_t quarter_sines[QUARTER_SINE_STEPS];
 static VramCopyEntry copies[COPY_ENTRIES];
 static uint8_t palette_sequence_sets[N], palette_sequence_frame_counts[N];
-static uint8_t mode7_rows[N];
 static int16_t mode7_sines[N];
 static uint8_t level_palette_counts[N];
 static uint8_t level_palette_sets[N][N];
@@ -83,7 +82,7 @@ static PicturePart *picture_part_list;
 void video_tables_store(Store *s)
 {
     STORE(s, quarter_sines); STORE(s, copies); STORE(s, palette_sequence_sets); STORE(s, palette_sequence_frame_counts);
-    STORE(s, mode7_rows); STORE(s, mode7_sines); STORE(s, level_palette_counts); STORE(s, level_palette_sets);
+    STORE(s, mode7_sines); STORE(s, level_palette_counts); STORE(s, level_palette_sets);
     STORE(s, text_parts); STORE(s, numbered_uploads); STORE(s, text_layouts); STORE(s, palette_cycle_words);
     STORE(s, palette_frame_bytes); STORE(s, palette_frame_words); STORE(s, rotate_sines); STORE(s, actor_palettes);
     STORE(s, rom_palettes); STORE(s, shakes); STORE(s, wobbles); STORE(s, health_marks); STORE(s, camera_windows);
@@ -107,7 +106,6 @@ VramCopyEntry vram_copy_entry(unsigned table, unsigned entry) { return copies[(e
 
 uint8_t palette_sequence_set(unsigned step) { return palette_sequence_sets[step % N]; }
 uint8_t palette_sequence_frames(unsigned step) { return palette_sequence_frame_counts[step % N]; }
-uint8_t mode7_palette_row(uint8_t at) { return mode7_rows[at]; }
 int16_t mode7_quarter_sine(unsigned step) { return mode7_sines[step % N]; }
 
 unsigned level_palette_count(uint16_t level) { return level_palette_counts[level & 0xFF]; }

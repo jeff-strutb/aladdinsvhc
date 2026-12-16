@@ -156,7 +156,6 @@ static void source_at(UploadSource *s, uint8_t bank, uint16_t addr, uint32_t byt
 #define PALETTE_SEQUENCE_SETS 0xBA6A
 #define PALETTE_SEQUENCE_FRAMES 0xBA70
 #define VIDEO_BANK_81 0x81
-#define MODE7_ROWS 0xB407
 #define MODE7_SINE 0xB3E5
 #define LEVEL_PALETTES_BANK 0x80
 #define LEVEL_PALETTES_ADDR 0xB812
@@ -443,7 +442,6 @@ void video_tables_decode(void)
 
         palette_sequence_sets[i] = palette_sequence_read(PALETTE_SEQUENCE_SETS, i);
         palette_sequence_frame_counts[i] = palette_sequence_read(PALETTE_SEQUENCE_FRAMES, i);
-        mode7_rows[i] = cart8(cart_offset(VIDEO_BANK_81, (uint16_t)(MODE7_ROWS + b)));
         mode7_sines[i] = (int16_t)cart16(cart_offset(VIDEO_BANK_81, (uint16_t)(MODE7_SINE + 2u * i)));
         level_palette_counts[i] = lp8(lp8((uint16_t)i));
         for (unsigned s = 0; s < N; s++)

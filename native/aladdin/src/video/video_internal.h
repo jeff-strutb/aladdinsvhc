@@ -13,7 +13,7 @@
 nshvc_tiles video_slot_tiles(unsigned slot); /* the tile set slot 5 or more draws from (slot_gfx.h): SLOT_SET_SLOTS slots of 64 tiles a set */
 nshvc_tiles video_sprite_tiles(void);       /* the sprites' tile set (their names are its tiles 256 on) */
 void video_mode7_off(void);                 /* DisplayDefaults: Mode 7's outside back to repeat, writes no longer reach it */
-void video_mode7_build(uint8_t row_flag, const uint8_t *planar, const uint8_t *map_words);   /* Mode7ScreenSetup's conversion */
+void video_mode7_build(const uint8_t *pixels, const uint8_t *cells);   /* Mode7ScreenSetup's picture: a byte a pixel, the plane's cells */
 
 /* line_history.c: the heights list kept (at init); level $11's BG2 given its offset table (draw_layers) */
 void line_history_init(void);

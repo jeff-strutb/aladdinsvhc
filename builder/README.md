@@ -17,8 +17,8 @@ game's own parts changed.
 4. The result: the app or the folder, or the reason the build stopped.
 
 The result needs no ROM nor this tree. It carries the game's data as
-`game.dat`: its tables decoded and its streams, made from the ROM by the game's
-converter (`native/aladdin/tools/convert`, run by `src/core/aladdin.c` as
+`game.dat`: its tables decoded and its streams (the graphics unpacked, the Mode 7
+pictures made), made from the ROM by the game's converter (`native/aladdin/tools/convert`, run by `src/core/aladdin.c` as
 `extract_assets.py` runs it; the ROM's code is left out, the ranges read being
 `native/aladdin/tools/assets.csv`'s); and the
 level select's pictures, `level_pictures.dat`. The pictures are made at build

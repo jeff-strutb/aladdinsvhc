@@ -23,9 +23,11 @@ The first argument is the built game, the second the folder holding `game.dat` (
 then build again so the file is packaged. Without it the level select screen still opens, its cells without pictures (the log says
 `level_pictures.dat is not valid` for a bad file).
 
-`game.dat` is the game's data as it uses it (about 2.75 MB): a header, a directory and a section for each file of
-`src/data/`, its tables decoded, and a pool of byte streams (texts, probe lists, packed graphics, tiles, sound blocks,
-metatiles). The converter (`native/aladdin/tools/convert`, compiled by `extract_assets.py` with `cc`, and built into the
+`game.dat` is the game's data as it uses it (about 3.9 MB): a header, a directory and a section for each file of
+`src/data/`, its tables decoded, and a pool of byte streams (texts, probe lists, tiles, sound blocks, metatiles). The
+graphics are in it already unpacked (every set, level part and animation set), and the Mode 7 pictures (the title's, the
+Genie wheel's, the ending's fourth scene's) already a byte a pixel with their cells: the game converts none of the
+original's formats when it loads or plays. The converter (`native/aladdin/tools/convert`, compiled by `extract_assets.py` with `cc`, and built into the
 builder) makes it from an image of the cartridge that holds only the data ranges of `tools/assets.csv`: 1,047,228 B read as data by the decomp's traces, 173,223 B no trace has touched (kept, as Stunt Race FX keeps
 its unread ranges), 4 B of code the game reads as a table (kind `code-read`), and 90,265 B of code left out (of the
 87,793 B the S-CPU ran, 2,353 B the SPC700 ran and 123 B the routine census decodes). The S-CPU code the traces read as

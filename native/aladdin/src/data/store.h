@@ -10,7 +10,7 @@
 #include <stdint.h>
 
 #define GAME_DATA_MAGIC 0x44474C41u     /* "ALGD" */
-#define GAME_DATA_VERSION 2u
+#define GAME_DATA_VERSION 3u
 #define SECTION_NAME 16
 
 /* game.dat's head: then `sections` entries, then the sections' bytes (each at a multiple of 8) */

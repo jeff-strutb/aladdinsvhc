@@ -4,7 +4,7 @@ a function under its own @routine tag.
 
 Folded into other converted code
 --------------------------------
-  81:BB04 UnpackSetBegin, 81:BB3D UnpackBegin, 81:BB49 UnpackGroup -> data/'s unpack_graphics (unpack.c)
+  81:BB04 UnpackSetBegin, 81:BB3D UnpackBegin, 81:BB49 UnpackGroup -> the converter's unpack (tools/convert/graphics.c); unpack.c takes game.dat's unpacked graphics
   81:B9F1 LevelGraphicsLoadEnd -> unpack.c LevelGraphicsLoad
   81:9CBE PaletteOffset -> palette.c (palette n's first colour is n * 16)
   81:9DF9 PaletteColourStep, 81:9E06 PaletteChannelStep -> palette.c colour_step, channel_step
@@ -24,9 +24,10 @@ Folded into other converted code
   80:85E2 Mode7MatrixWrite, 80:867A Mode7ElementScale -> video.c draw_mode7, mode7_scaled
   81:B059 Mode7GraphicsConvert, 81:B07E Mode7TilesConvert, 81:B097 Mode7TileRowsConvert,
   81:B035 VramWordsToBuffer, 81:B012 Mode7MapToBuffer, 81:AFC0 Mode7MapClear,
-  81:AFDF Mode7MapFromBuffer -> video.c video_mode7_build: the record reads the
-         tiles and map back from video memory; the caller passes them (Jeff,
-         2026-11-19)
+  81:AFDF Mode7MapFromBuffer -> the converter (tools/convert/mode7_screens.c): the record reads
+         the tiles and map back from video memory; game.dat holds each screen's
+         pixels and cells made from them, and video.c video_mode7_build sends them
+         (Jeff, 2026-11-19)
   81:B120 SineTableBuild -> mode7.c sine_table_build
   81:B25B RotateSine -> mode7_rotate.c rotate_sine
   82:8735 HdmaStartAtBase -> window_effects.c hdma_start with place 0

@@ -11,11 +11,7 @@
 #include "system/system.h"
 #include "system/task.h"
 #include "system/unconverted.h"
-#include "video/loaded_graphics.h"
 
-#define TITLE_MODE7_SET 4        /* the set of the title's Mode 7 picture */
-#define TITLE_MODE7_TILES 0x0800 /* its tiles in the set */
-#define TITLE_MODE7_MAP 0x0000   /* and its map */
 #define FADE_SLOT 1             /* the screen's fades */
 #define ZOOM_SLOT 3             /* the Mode 7 zoom */
 #define MENU_EFFECT_SLOT 4      /* the menu's window effect */
@@ -184,11 +180,9 @@ TaskRun TitleTask(Task *t)
             *at = TITLE_MODE7;
             return task_wait(t, 1);
         case TITLE_MODE7:
-            /* 81:AF3B Mode7ScreenSetup, from the sources: set 4's tiles (from its
-               $0800, VramCopy 7 sent them to video address 0) and its map (from $0000,
-               sent to $4000 by VramCopy 3) */
-            video_mode7_screen_setup(0, video_set_graphics(TITLE_MODE7_SET, TITLE_MODE7_TILES, 256 * 32),
-                                     video_set_graphics(TITLE_MODE7_SET, TITLE_MODE7_MAP, 2 * 32 * 32));
+            /* 81:AF3B Mode7ScreenSetup: set 4's tiles (from its $0800, VramCopy 7 sent them to video address 0) and its
+               map (from $0000, sent to $4000 by VramCopy 3), made into the picture by the converter */
+            video_mode7_screen_setup(MODE7_TITLE);
             g.blank = 0;
             g.brightness = 0;
             FrameStep();
