@@ -51,6 +51,10 @@ Aladdin Builder makes a native build of **Aladdin** (Super Nintendo, 1993) from 
 
 The game's data is copyrighted, so the builder does not include it: you provide your ROM, the builder checks it by MD5, takes the data the game reads from it (the ROM's code is not used: the C stands for it), has the game make its level select's pictures from that data, and produces a game that runs on its own. The ROM is not needed once the build is done.
 
+### New in 1.06
+- **The builder does all the converting**: when it builds, it turns your cartridge's data into the game's own data file (\`game.dat\`): its tables, its graphics already unpacked, the title's, Genie's and ending's Mode 7 pictures finished, and its sound bank. The game only loads that file; it no longer reads anything in the cartridge's format. The game plays and looks the same.
+- **Saved games from 1.05 and earlier do not load** in 1.06.
+
 ### New in 1.05
 - **Older Windows graphics**: on a PC without Direct3D 12 the game draws with Direct3D 11; with Direct3D 12 it uses that, as before.
 - **Lighter on the CPU**: the game's code no longer imitates the Super Nintendo's hardware (its sound chip, video memory, per-line effects and controller); it is plain C structures throughout, and its tables are read once at start. The engine's sound mix and picture building take less time too. The game plays and looks the same.
