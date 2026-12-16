@@ -152,7 +152,7 @@ static int alike(uint8_t a, uint8_t b)
 static int shown(const GameState *s, int place, uint8_t *effect)
 {
     *effect = s->line_effect[place];
-    return s->line_effects_on >> place & 1;
+    return (s->line_effects_on & LINES_ON(place)) != 0;
 }
 
 /* whether an effect gives its lines a value in state `s` (else it sets nothing: g.line_effects_made) */
@@ -444,7 +444,7 @@ static void send_place(int place, uint32_t top)
 void video_lines_send(uint32_t top)
 {
     for (int place = 1; place < LINE_PLACES; place++)
-        if (g.line_effects_on >> place & 1)
+        if (g.line_effects_on & LINES_ON(place))
             send_place(place, top);
 }
 
@@ -569,12 +569,12 @@ void line_effect_set(int place, LineEffect effect)
 
 void line_effect_show(int place)
 {
-    g.line_effects_on |= (uint8_t)(1u << place);
+    g.line_effects_on |= (uint8_t)LINES_ON(place);
 }
 
 void line_effect_hide(int place)
 {
-    g.line_effects_on &= (uint8_t)~(1u << place);
+    g.line_effects_on &= (uint8_t)~LINES_ON(place);
 }
 
 /*
@@ -620,7 +620,7 @@ void Level6LinesSetUp(void)
     line_effect_set(LINES_PLACE_LEVEL, LINES_LEVEL6_LAYERS);
     line_effect_set(LINES_PLACE_DRIFT, LINES_BACKDROP_BANDS);
     parallax_drift_bands_set();
-    g.line_effects_on = (uint8_t)(1u << LINES_PLACE_LEVEL | 1u << LINES_PLACE_DRIFT);
+    g.line_effects_on = (uint8_t)(LINES_ON(LINES_PLACE_LEVEL) | LINES_ON(LINES_PLACE_DRIFT));
 }
 
 /* level $11's three tables (its modes, BG3's y and the main screen's layers) in places 1-3, set up and not shown:
@@ -636,5 +636,5 @@ void Level11LinesSetUp(void)
 void BackdropBandsShow(void)
 {
     line_effect_set(LINES_PLACE_BACKDROP, LINES_BACKDROP_BANDS);
-    g.line_effects_on = (uint8_t)(1u << LINES_PLACE_BACKDROP);
+    g.line_effects_on = (uint8_t)LINES_ON(LINES_PLACE_BACKDROP);
 }

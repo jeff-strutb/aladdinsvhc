@@ -227,7 +227,12 @@ typedef struct SpritePiece {
     int8_t x;                   /* +0: from the actor's place */
     int8_t x_mirrored;          /* +1: the same when it faces the other way */
     int8_t y;                   /* +2 */
-    uint16_t tile;              /* +3: the sprite's tile word (bit 12: 16 x 16) */
+    /* +3, the piece's tile word, decoded */
+    uint16_t tile;              /* its tile, 0-511: the look's first tile is added to it */
+    uint8_t palette;            /* 0-7 */
+    uint8_t large;              /* 1: 16 x 16, else 8 x 8 */
+    uint8_t flips;              /* bit 0 across, bit 1 down */
+    uint8_t palette_carries;    /* 1: a tile add that runs the palette past 7 goes on into the flips */
 } SpritePiece;
 /* its frame's pieces, valid until the next call; returns how many (the list's count byte) */
 unsigned actor_pieces(const Actor *a, const SpritePiece **pieces);

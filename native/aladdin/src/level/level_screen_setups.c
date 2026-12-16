@@ -373,7 +373,7 @@ static void Level11ScreenSetup(void)
     UnpackSet(0x21);
     g.scroll_limit_x = (uint16_t)((g.scroll_limit_x & 0x00FF) | 0x0100);
     for (unsigned i = 0x3C0; i < 0x400; i++)
-        g.text_map[i] = 0x4000;
+        g.text_map[i] = (TextCell){ .hflip = 1 };    /* the floor line: height 0, on (video/line_history.c) */
     LineHistoryClear();
     Level11LinesSetUp();
     g.main_layers = 0x16;

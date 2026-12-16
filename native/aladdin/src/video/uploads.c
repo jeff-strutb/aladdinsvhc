@@ -12,35 +12,31 @@
 #include "video/video.h"
 #include "video/video_internal.h"
 
-/* the text map as the original held it, low byte first */
-static uint8_t text_bytes[2 * 32 * 32];
+#define TEXT_MAP_BYTES (32u * 32u * 2u)     /* the text map's bytes as the tables count them: two a cell */
 
-static const uint8_t *text_map_bytes(void)
-{
-    for (unsigned i = 0; i < 32 * 32; i++) {
-        text_bytes[2 * i] = (uint8_t)g.text_map[i];
-        text_bytes[2 * i + 1] = (uint8_t)(g.text_map[i] >> 8);
-    }
-    return text_bytes;
-}
-
-/* an upload's bytes; NULL (reported) when `bytes` from there run past its array */
-static const uint8_t *source_bytes(UploadSource s, uint32_t bytes)
+/* an upload of `bytes` from a source to its places: from the text map its cells, else the source's bytes; left out
+   (reported) when they run past the array */
+static void source_put(const VideoPlaces *to, UploadSource s, uint32_t bytes)
 {
     switch (s.from) {
     case FROM_UNPACKED:
-        if (s.at + bytes <= sizeof g.unpacked)
-            return &g.unpacked[s.at];
+        if (s.at + bytes <= sizeof g.unpacked) {
+            video_places_put(to, &g.unpacked[s.at]);
+            return;
+        }
         break;
     case FROM_TEXT_MAP:
-        if (s.at + bytes <= sizeof text_bytes)
-            return text_map_bytes() + s.at;
+        if (s.at + bytes <= TEXT_MAP_BYTES) {
+            video_places_put_text(to, s.at);
+            return;
+        }
         break;
     default:
-        return s.cart;
+        if (s.cart)
+            video_places_put(to, s.cart);
+        return;
     }
     fprintf(stderr, "video: an upload of %u bytes at %04X runs past its source; left out\n", bytes, s.at);
-    return NULL;
 }
 
 /*
@@ -57,10 +53,8 @@ static void list_upload(int slot)
     g.vram_list_pending[slot] = 0;
     for (unsigned i = 0;; i++) {
         VramListRecord r = vram_list_record(g.vram_list[slot], i);
-        const uint8_t *from = source_bytes(r.source, r.bytes);
 
-        if (from)
-            video_places_put(&r.to, from);
+        source_put(&r.to, r.source, r.bytes);
         if (!r.more)
             break;
     }
@@ -97,8 +91,8 @@ static void text_part_upload(unsigned part)
         return;
     g.text_parts_pending[part] = 0;
     p = text_part(part);
-    if (p.from + (uint32_t)p.bytes <= sizeof text_bytes)
-        video_places_put(&p.to, text_map_bytes() + p.from);
+    if (p.from + (uint32_t)p.bytes <= TEXT_MAP_BYTES)
+        video_places_put_text(&p.to, p.from);
 }
 
 /*
@@ -123,7 +117,6 @@ void TextBufferPartsUpload(void)
 void VideoUploadNumbered(uint8_t number)
 {
     NumberedUpload u;
-    const uint8_t *from;
 
     if (number == 0)
         return;                 /* none (the original's 0: no upload) */
@@ -132,6 +125,5 @@ void VideoUploadNumbered(uint8_t number)
         return;
     }
     u = numbered_upload(number);
-    if ((from = source_bytes(u.source, u.bytes)) != NULL)
-        video_places_put(&u.to, from);
+    source_put(&u.to, u.source, u.bytes);
 }

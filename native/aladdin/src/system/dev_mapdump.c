@@ -320,7 +320,7 @@ static void info_write(const char *dir, unsigned level, unsigned cols, unsigned 
     fprintf(f, "  backdrop scroll at start (after one ParallaxUpdate): x %u y %u; BG2 position x %u y %u; backdrop pixel under field pixel (x, y)\n",
             back_x0, back_y0, PicLayerPixels(g.bg_x[1]), PicLayerPixels(g.bg_y[1]));
     fprintf(f, "  is the backdrop's at (x %+d, y %+d); BG2 scroll lines (per-band x scrolls) %s; %s\n", back_ox, back_oy,
-            (g.line_effects_on & 0x10) || (g.line_effects_on & 0x04) ? "ON: the picture of the backdrop is banded, LL-both shows its start scroll only" : "off",
+            g.line_effects_on & (LINES_ON_BACKDROP | LINES_ON_LEVEL_2) ? "ON: the picture of the backdrop is banded, LL-both shows its start scroll only" : "off",
             g.layers[1].edges ? "backdrop streamed from layout 1" : "backdrop NOT streamed (see LL-backmap)");
     fprintf(f, "exit spots (%u):", g.level_spot_count);
     for (unsigned i = 0; i < g.level_spot_count; i++)

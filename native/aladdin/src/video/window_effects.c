@@ -33,7 +33,7 @@
 static int place_free(void)
 {
     for (int place = 7; place >= LINES_PLACE_WINDOWS; place--)
-        if (!(g.line_effects_on >> place & 1))
+        if (!(g.line_effects_on & LINES_ON(place)))
             return place;
     return 0;
 }
