@@ -16,15 +16,16 @@ game's own parts changed.
 3. The build: the code ships inside the builder; the data comes from the ROM.
 4. The result: the app or the folder, or the reason the build stopped.
 
-The result needs no ROM nor this tree. It carries the cartridge's data as
-`cart.dat`, an image of the ROM with each range the game reads
-(`native/aladdin/tools/assets.csv`) at its offset and nothing where the ROM's
-code was, as `extract_assets.py` makes it (`src/core/aladdin.c`); and the
+The result needs no ROM nor this tree. It carries the game's data as
+`game.dat`: its tables decoded and its streams, made from the ROM by the game's
+converter (`native/aladdin/tools/convert`, run by `src/core/aladdin.c` as
+`extract_assets.py` runs it; the ROM's code is left out, the ranges read being
+`native/aladdin/tools/assets.csv`'s); and the
 level select's pictures, `level_pictures.dat`. The pictures are made at build
 time by the game's own loader, as `native/aladdin/tools/make_pictures.sh`
 makes them (docs/aladdin/native/LEVELSELECT.md): the builder runs the game it
 has just staged, without a window, with `ALADDIN_MAKE_PICTURES` set, its data
-from the staged `cart.dat` (`PORT_RESDIR`) and its save folder a scratch
+from the staged `game.dat` (`PORT_RESDIR`) and its save folder a scratch
 folder in the staged build (`PORT_SAVEDIR`, removed after), so the player's
 saves are never read or written. The run takes about a second and is stopped
 after 300 (`src/core/run.c`, `pictures` in `src/core/build.c`); the file is
@@ -74,7 +75,7 @@ builder/release.sh               # tag vVERSION at HEAD (already pushed) and pub
 ```
 
 The payload is the native game built from HEAD (a worktree of it, so
-uncommitted game work, and `cart.dat` and `level_pictures.dat`, which are
+uncommitted game work, and `game.dat` and `level_pictures.dat`, which are
 never committed, cannot ship), as nativeshvc's `nshvc-build` configures it: on
 macOS universal (arm64 and x86_64 built apart and joined) drawn with Metal,
 with its icon; on Windows drawn with Direct3D 12, or Direct3D 11 where the machine has no Direct3D 12; on Linux (x86_64 and arm64)

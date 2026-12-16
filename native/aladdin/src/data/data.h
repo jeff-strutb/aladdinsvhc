@@ -1,12 +1,11 @@
 /*
  * data.h: the cartridge's data as typed tables (plan section 3, "ROM data").
  *
- * data_load() reads assets/cart.dat (tools/extract_assets.py: the player's
- * own cartridge, checked by SHA-1, with the code left out) once, at init,
- * through nshvc_asset_*. Every table's place in the cartridge is written
- * once, in data/ only; the rest of the game sees each table by what it holds,
- * through a reader, and never a bank, an address or a raw read. Data that
- * names other data in its own format is passed on as a DataRef, which only
+ * data_load() reads assets/game.dat (tools/extract_assets.py: the tables and
+ * streams of the player's own cartridge, checked by SHA-1, decoded by
+ * tools/convert) once, at init, through nshvc_asset_*. The game sees each
+ * table by what it holds, through a reader, and never a bank, an address or a
+ * raw read. Data that names other data is passed on as a DataRef, which only
  * data/ looks inside.
  *
  * Who writes a reader (the master's work split, 2026-11-19, PLAN.md): this
@@ -22,17 +21,17 @@
 
 #include "video/video_art.h"
 
-/* where more of the cartridge's data is, as the data itself names it; opaque
-   outside data/ */
+/* where more of the data is (a place in data/'s pool or a table's number, as
+   the reader that takes it says); opaque outside data/ */
 typedef struct DataRef { uint32_t at; } DataRef;
 
-void data_load(void);           /* at init; ends the run with a message when cart.dat is missing or short */
+void data_load(void);           /* at init; ends the run with a message when game.dat is missing or not this game's */
 
 /* ---- sound: the upload lists (audio/spc_upload.c's SpcUpload, the table
    of 3-byte entries the decomp lists in config/aladdin/spclists.csv) ---- */
 
 /* one block of a list: bytes for the sound memory at `to`. Blocks of the
-   SPC700 driver's own code come back as zeros (cart.dat leaves code out;
+   SPC700 driver's own code come back as zeros (the extraction leaves code out;
    the native driver is C). */
 typedef struct SoundBlock {
     uint16_t to;                /* where the original put it in the sound memory */
@@ -75,11 +74,6 @@ typedef struct LevelVramPart {
     VideoPlaces to;             /* where they go (the layers' tiles) */
 } LevelVramPart;
 #define LEVEL_GRAPHICS 66       /* the levels the table has (its first list starts after 66 words) */
-
-/* the places a block of `words` words (or with `halves` 1 or 2, `words` low or high bytes) the original sent to video
-   word address `address` goes to (video_tables.c): the one decoder of the original's video addresses, for the
-   cartridge's tables and the scroll layers' records, which keep such addresses */
-VideoPlaces video_places_of(uint16_t address, uint32_t words, int halves);
 
 unsigned level_vram_parts(uint16_t level);
 LevelVramPart level_vram_part(uint16_t level, unsigned i);

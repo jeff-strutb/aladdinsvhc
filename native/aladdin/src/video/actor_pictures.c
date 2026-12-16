@@ -16,7 +16,7 @@
 static const uint8_t *part_bytes(const PicturePart *p)
 {
     if (p->source.from == FROM_CART)
-        return p->source.cart;
+        return upload_cart_bytes(p->source);
     if (p->source.from == FROM_UNPACKED && (uint32_t)p->source.at + p->bytes <= sizeof g.unpacked)
         return &g.unpacked[p->source.at];
     fprintf(stderr, "video: a picture part of %u bytes at %04X has no source; left out\n", p->bytes, p->source.at);

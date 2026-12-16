@@ -37,7 +37,7 @@ static const uint8_t *source_bytes(UploadSource s, uint32_t bytes)
             return text_map_bytes() + s.at;
         break;
     default:
-        return s.cart;
+        return upload_cart_bytes(s);
     }
     fprintf(stderr, "video: an upload of %u bytes at %04X runs past its source; left out\n", bytes, s.at);
     return NULL;

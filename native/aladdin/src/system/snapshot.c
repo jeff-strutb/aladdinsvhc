@@ -31,7 +31,7 @@
 #include "video/view.h"
 
 #define MAGIC 0x504E5341u               /* "ASNP" */
-#define FORMAT 1u
+#define FORMAT 2u               /* 2: the DataRefs are places in game.dat */
 
 enum { TAG_G = 1, TAG_KEPT, TAG_STAT, TAG_LMAP, TAG_VIEW, TAG_ART, TAG_OAM, TAG_SOUND, TAG_COUNT };
 

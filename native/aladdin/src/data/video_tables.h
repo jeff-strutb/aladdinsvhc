@@ -17,16 +17,16 @@ uint8_t quarter_sine_step(unsigned step);   /* step < 64 */
 
 /* where an upload's bytes are, as the original names them by bank */
 typedef enum {
-    FROM_CART,                  /* the cartridge: `cart` */
+    FROM_CART,                  /* the cartridge's bytes, at `at` in data/'s pool (upload_cart_bytes) */
     FROM_UNPACKED,              /* g.unpacked at `at` (the original's bank $7F) */
     FROM_TEXT_MAP               /* g.text_map at byte `at` (the original's $7E:D800 on) */
 } UploadFrom;
 
 typedef struct UploadSource {
     uint8_t from;               /* UploadFrom */
-    uint16_t at;
-    const uint8_t *cart;        /* FROM_CART */
+    uint32_t at;
 } UploadSource;
+const uint8_t *upload_cart_bytes(UploadSource s);     /* FROM_CART */
 
 /* VramCopy, VramCopy2 (81:F5DC, 81:F60D): entry `entry` of copy table 0
    ($80:F197, 7 bytes an entry: source long, video address, words; 55
@@ -79,7 +79,6 @@ typedef struct VramListRecord {
     uint16_t bytes;
     uint8_t more;
 } VramListRecord;
-DataRef vram_list_at(uint16_t word);            /* the list a sequence's word names */
 VramListRecord vram_list_record(DataRef list, unsigned record);
 
 /* the text layouts (TextLayoutDraw 81:9734, TextLayoutDrawBig 81:979A):

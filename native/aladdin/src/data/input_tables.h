@@ -10,6 +10,7 @@
 typedef struct DemoStep {
     uint16_t buttons;           /* pad 1's buttons the step holds: of B, Y, Select, Start and the directions */
     uint8_t frames;             /* how long it is held */
+    uint8_t pad;
 } DemoStep;
 
 /* the entry at byte offset `at` of the scripts, as g.demo_input_at keeps it */
