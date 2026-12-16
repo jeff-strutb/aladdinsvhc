@@ -25,16 +25,18 @@ on the songs, effects and instruments `data/sound_tables.c` decodes once;
   asked what is right for the engine: an echo address only matters where the echo shares memory with data, which the
   engine's model does not have; the delay, its size, is the console capability, and the original's buffer,
   $E800-$FFFF, overlaps none of the sound data, which ends at $E7F9).
-- **The data.** The lists at $85:8000 through `data/` (`sound_list_blocks`, `sound_list_block`): list 0 (the driver's
+- **The data.** The lists at $85:8000, read by the converter (`tools/convert/sound_tables.c`) alone: list 0 (the driver's
   tables at $02C0-$0CDB and its echo sets at $0D10), list 1 (the 81 effect entries at $1DB0, with the music's volume
   at $1DB1), list 2 (the sample directory at $3300, 78 instruments of 6 bytes at $3438, the BRR samples at
-  $360C-$E7F9), lists 16-54 (the 39 songs, each one block at $0D20). `data/sound_tables.c` decodes them once, at the
-  sound's first load (`sound_bank`), into typed tables (`SoundBank`, `data/sound_tables.h`): the note lengths, octaves,
+  $360C-$E7F9), lists 16-54 (the 39 songs, each one block at $0D20). The converter decodes them once, when game.dat is made,
+  into typed tables (`SoundBank`, `data/sound_tables.h`; game.dat's `sound_tables` section, read by `data/sound_tables.c`, `sound_bank`): the note lengths, octaves,
   volume and pan curves and pitches, the two echo sets, the 78 instruments and samples, the 81 effects, and each song's
   and effect's tracks as events (`TrackEvent`: a note, or a command with its value; a jump or loop names the event it
   goes to). A channel keeps the index of its next event. The decoder checks what the driver takes for granted (no track
   runs outside its own song's or effect's data, every jump lands on an event, the commands' values are in range) and
-  gives no sound with a line on stderr when one fails.
+  stops the conversion with a message when one fails. Each sample's BRR is decoded there too, to 16-bit PCM by the engine's own
+  rules, when the engine plays that exactly as the BRR (the end block loops, the loop is at a block, the first and loop blocks use no
+  filter); a sample that is not so stays BRR.
 - **Commands.** Below $F0 a sound (effect entry n, taken off the 81 until below; entries 0 and 25 are empty, and no
   entry is a song); $F0 stop all, $F1 stop effects, $F2 stop music, $F3 pause, $F4 go on, $F5/$F6 fade out/in (the
   next queued byte the speed's high byte), $F7 stereo, $F8 mono, $F9 an upload (everything stops), $FA an upload and

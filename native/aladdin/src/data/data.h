@@ -9,10 +9,10 @@
  * data/ looks inside.
  *
  * Who writes a reader (the master's work split, 2026-11-19, PLAN.md): this
- * header holds the loader and the formats more than one area reads (sound
- * lists, palettes, packed graphics, level graphics, unpack sets); each area's
- * own tables are in data/<area>_tables.{c,h}, written by the session that
- * converts the routine reading them, from that routine's code.
+ * header holds the loader and the formats more than one area reads (palettes,
+ * packed graphics, level graphics, unpack sets); each area's own tables are in
+ * data/<area>_tables.{c,h}, written by the session that converts the routine
+ * reading them, from that routine's code.
  */
 #ifndef ALADDIN_DATA_H
 #define ALADDIN_DATA_H
@@ -26,25 +26,6 @@
 typedef struct DataRef { uint32_t at; } DataRef;
 
 void data_load(void);           /* at init; ends the run with a message when game.dat is missing or not this game's */
-
-/* ---- sound: the upload lists (audio/spc_upload.c's SpcUpload, the table
-   of 3-byte entries the decomp lists in config/aladdin/spclists.csv) ---- */
-
-/* one block of a list: bytes for the sound memory at `to`. Blocks of the
-   SPC700 driver's own code come back as zeros (the extraction leaves code out;
-   the native driver is C). */
-typedef struct SoundBlock {
-    uint16_t to;                /* where the original put it in the sound memory */
-    uint16_t length;            /* bytes */
-    const uint8_t *bytes;
-} SoundBlock;
-
-/* list `list` (the original's X divided by 3: 0 the driver, 1 and 2 the
-   sample sets, then the songs). Returns its block count, or -1 for an
-   entry the cartridge leaves empty. */
-int sound_list_blocks(unsigned list);
-SoundBlock sound_list_block(unsigned list, unsigned block);  /* block < sound_list_blocks(list) */
-uint16_t sound_list_start(unsigned list);   /* the address its end names: where the driver goes on */
 
 /* ---- graphics ---- */
 

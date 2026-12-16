@@ -3,7 +3,7 @@
  *
  * The original waited, before each request, for the driver to echo the last one's sequence number, and moved songs and
  * sample sets over by the IPL's handshake, holding the requests meanwhile. Here a request reaches the driver's queue at
- * once, a song is its number, and the bank is decoded once and handed over whole, so the waits and the hold have no
+ * once, a song is its number, and the bank (loaded with game.dat) is handed over whole, so the waits and the hold have no
  * counterpart; the order of everything sent is kept.
  */
 #include <string.h>
@@ -67,9 +67,9 @@ void SoundCommandSend(void)
     g.sound_request_read = (uint8_t)((g.sound_request_read + 1) % SOUND_REQUESTS);
 }
 
-/* The original's lists 0, 3 and 6: the driver started, then each set's load, which stopped everything first. Here the
-   bank is decoded and each entry of the sample directory loaded as an engine sample (entries that share a start and loop
-   share the sample). */
+/* The original's lists 0, 3 and 6: the driver started, then each set's load, which stopped everything first. Here each
+   entry of the bank's sample directory is loaded as an engine sample (entries that share a start and loop share the
+   sample). */
 void SoundSetsLoad(void)
 {
     const SoundBank *b;
@@ -79,12 +79,10 @@ void SoundSetsLoad(void)
         return;
     sets_loaded = 1;
     b = sound_bank();
-    if (!b)
-        return;
     for (int i = 0; i < SOUND_SAMPLES; i++) {
         const SoundSample *e = &b->sample[i];
 
-        samples[i] = e->same_as != i ? samples[e->same_as] : nshvc_sample_load(e->brr, e->bytes, NSHVC_SAMPLE_BRR, e->loop);
+        samples[i] = e->same_as != i ? samples[e->same_as] : nshvc_sample_load(e->data, e->bytes, e->format == SOUND_SAMPLE_PCM16 ? NSHVC_SAMPLE_PCM16 : NSHVC_SAMPLE_BRR, e->loop);
     }
     memset(&s, 0, sizeof s);
     s.kind = MUSIC_START;

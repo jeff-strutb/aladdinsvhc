@@ -64,6 +64,6 @@ void scroll_tables_decode(void);
 void parallax_tables_decode(void);
 void system_tables_decode(void);
 void input_tables_decode(void);
-void sound_lists_decode(void);
+void sound_tables_decode(void);
 
 #endif

@@ -8,11 +8,12 @@ Who writes what (the master's work split, 2026-11-19; PLAN.md "Files"):
   each area's: data/<area>_tables.{c,h}, written when it converts the reading routine
 
 Shared formats (stage 2's), 2026-11-19:
-  sound_lists.c   the 55-entry upload table at $85:8000 and its lists (42 used: config/aladdin/spclists.csv)
   graphics.c      the palette loads ($84:C000, 98); the packed-graphics format; the level graphics
                   lists ($80:DF98, 66 levels); the unpack sets ($80:F039, 50); the animation
                   sets' graphics ($82:AC18/$82:AC58, sets 32 up)
   level_maps.c    the level maps: headers ($80:E3DC, 66), block lists and tiles, layouts ($80:E460, 66)
+  (the sound's upload lists, the table at $85:8000, are read by tools/convert/sound_tables.c alone: the game has the
+   bank it makes, sound_tables.c)
 Area tables written here before the split, now their areas':
   video_tables.c  the quarter sine ($82:87D4, 64 steps)       -> video
   input_tables.c  the demos' pad scripts ($84:F700)           -> input (stage 6)

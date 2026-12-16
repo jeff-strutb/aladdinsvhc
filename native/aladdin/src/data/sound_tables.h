@@ -1,6 +1,7 @@
 /*
  * sound_tables.h: the sound's own tables (the sound session's file): the songs, the effects, the instruments, the samples
- * and the driver's tables, decoded once from the upload lists (data.h) into what audio/'s driver plays.
+ * and the driver's tables, as the converter (tools/convert/sound_tables.c) made them from the cartridge's upload lists
+ * and game.dat holds them, what audio/'s driver plays.
  *
  * A track is a list of events: notes and the commands between them, each command with its values; its jumps and loops
  * name the event they go to. Every song's and effect's tracks are in one array, and a channel plays one by holding the
@@ -112,10 +113,16 @@ typedef struct SoundEffect {
     uint16_t track[SOUND_TRACKS];   /* by channel; SOUND_NO_TRACK where its track is only the end */
 } SoundEffect;
 
+/* a sample's data as the engine takes it (nshvc_sample_load): 16-bit PCM, the BRR blocks decoded by the engine's own rules
+   (the converter checks that this plays exactly as the BRR would), or the BRR blocks themselves for a sample whose loop the
+   PCM could not reproduce */
+enum { SOUND_SAMPLE_BRR, SOUND_SAMPLE_PCM16 };
+
 typedef struct SoundSample {
-    const uint8_t *brr;         /* its BRR blocks, to the one with the end flag */
+    const uint8_t *data;        /* its data; none (bytes 0) where same_as is another entry */
     uint32_t bytes;
-    uint32_t loop;              /* its loop point, a byte offset in it */
+    uint32_t loop;              /* its loop point, a byte offset in `data` */
+    uint8_t format;             /* SOUND_SAMPLE_* */
     uint8_t same_as;            /* the first entry with the same start and loop (itself when none before has) */
 } SoundSample;
 
@@ -136,8 +143,8 @@ typedef struct SoundBank {
     uint32_t event_count;
 } SoundBank;
 
-/* the bank, decoded the first time it is asked for (on the game thread); NULL, with a message, when the data is not as
-   the sound expects */
+/* the bank, loaded with game.dat */
 const SoundBank *sound_bank(void);
+
 
 #endif

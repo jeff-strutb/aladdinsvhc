@@ -29,7 +29,7 @@ and the other driver commands) and the power-on probe: 330,680 ticks, 0 with a d
 | SoundCmdF5, SoundCmdF6, FadeStart | `fade_start` |
 | 85:8442 FadeClear, 85:8448 FadeSet | `fade_clear`; FadeSet's two stores are in `fade_start` |
 | SoundCmdF7, SoundCmdF8 | `driver_request($F7)`, `($F8)` |
-| 85:8453 SoundUpload | `driver_request($F9)` (everything stops) for a set's load, `driver_song` for a song's. The data is not uploaded: `data/sound_tables.c` decodes every song, effect, instrument, sample and table once at the start (`sound_bank`). Its handshake has no counterpart, nor its reset of the timer's pending count: ticks are not left pending here |
+| 85:8453 SoundUpload | `driver_request($F9)` (everything stops) for a set's load, `driver_song` for a song's. The data is not uploaded: the converter decoded every song, effect, instrument, sample and table into game.dat (`data/sound_tables.c`, `sound_bank`). Its handshake has no counterpart, nor its reset of the timer's pending count: ticks are not left pending here |
 | 85:84AE VoiceTick | `voice_tick`, with its note in `note`; it walks the channel's decoded events (`TrackEvent`, `data/sound_tables.h`) |
 | 85:861D TrackByte, TrackByteEnd | In `voice_tick`: the channel's next event (the bytes were decoded at the start) |
 | SeqCmd00-03, 05-0D, 16-1D | `command_run`, by event |
@@ -63,6 +63,6 @@ and the other driver commands) and the power-on probe: 330,680 ticks, 0 with a d
 | 81:F9E3 SoundQueueF5WithA, 81:F9E1 SoundQueueF5With4 | `SoundQueueF5WithA`, `SoundQueueF5With4` |
 | 81:F9D4 SoundQueueF6, 81:F9D2 SoundQueueF6With1 | `SoundQueueF6`, `SoundQueueF6With1` |
 | 80:B463 SoundCommandSend | `SoundCommandSend`: one request a game update, as MUSIC_REQUEST. Its wait for the driver's echo of the sequence number, the hold flag and the sending flag have no counterpart: a command reaches the driver's queue at once, and nothing else holds it |
-| 80:B4AA SoundSetsLoad | `SoundSetsLoad`: the bank decoded once (`sound_bank`, from lists 0, 1, 2 and 16-54), the directory's 78 entries loaded as 34 engine samples, MUSIC_START, then the sets' two loads (two $F9 requests) |
-| 80:B4D0 SpcUpload | No counterpart: nothing is uploaded (the bank is decoded once); a song is a MUSIC_SONG message. The IPL handshake has no counterpart |
+| 80:B4AA SoundSetsLoad | `SoundSetsLoad`: the bank (`sound_bank`, made by the converter from lists 0, 1, 2 and 16-54), the directory's 78 entries loaded as 34 engine samples, MUSIC_START, then the sets' two loads (two $F9 requests) |
+| 80:B4D0 SpcUpload | No counterpart: nothing is uploaded (the bank is in game.dat); a song is a MUSIC_SONG message. The IPL handshake has no counterpart |
 | 81:FA23 SongPlay | `SongPlay`: MUSIC_SONG with the song's number (a list that is no song: everything stops and the loaded song starts again, as the original's upload of it did). Its check of the sending flag is dead here (nothing sends while it runs) |

@@ -154,7 +154,7 @@ static void decode_all(void)
     parallax_tables_decode();
     system_tables_decode();
     input_tables_decode();
-    sound_lists_decode();
+    sound_tables_decode();
 }
 
 uint8_t *aladdin_convert(const uint8_t *rom_image, size_t *bytes)
