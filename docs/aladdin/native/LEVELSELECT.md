@@ -111,8 +111,9 @@ Choice analysed:
   file), exact at any window size (the menu draws it at its own pixels, 1:1), and the same for a level reached any way.
 
 **Chosen: B, made once when the game is built (Jeff, 2026-11-23: "generate them on Build, they're one time and we don't need to dynamically
-update them all the time").** `tools/make_pictures.sh` runs the built game headless with `ALADDIN_MAKE_PICTURES=FILE`: at update 1 it composes the
-19 levels (`LevelPicture`, 0.7 s in all) and writes `level_pictures.dat` into the assets folder, next to `game.dat`, which the build packages. The
+update them all the time"); since 1.07 made once on the player's machine, with the game's data.** In its first update after the first launch
+the game composes the 19 levels (`LevelPicturesStart`), with its state kept before and put back after, checks their MD5 and keeps them as
+`level_pictures.dat` in its data folder. Up to 1.06 a script did it when the game was built: it ran the built game headless, which composed them (`LevelPicture`) and wrote the file. The
 game only reads that file (`video/level_pictures.c`); it never loads a level at the screen, so the title is never disturbed. The file: "LPIC",
 version 1, count 19, 96, 72, then per level its number and 96 x 72 pixels (0xAARRGGBB), then FNV-1a 32 of all before; 525,412 bytes; read whole or
 refused. Costs: the picture is the level's **scenery** at its start (both scroll layers), without Aladdin, the enemies or the status line; the
@@ -202,7 +203,7 @@ Checks (macOS headless build, builds in `build/aladdin/native/base` = 71ea8d0 an
 
 Merged the save-menu branch (the grid, `menu.c`, the title's SAVED GAMES line); the conflicts were the includes of `title_task.c` and `dev_start.c`
 and `CHECK.md`, kept both sides. New: `pause/level_screen.[ch]`, `video/level_pictures.c` (the reader; `level_picture.c` keeps the composer and the
-writer), `tools/make_pictures.sh`, `native/checks/pause_check/level_check.c` and `level_build.sh`; `pause/menu.c` and `game/title_task.c` call the
+writer), `native/checks/pause_check/level_check.c` and `level_build.sh`; `pause/menu.c` and `game/title_task.c` call the
 screen. Checks (macOS headless, the pause check's own stubbed build for the pictures). Later the same day: every level shown and the unbeaten faded and
   not chosen: with an empty save folder B on the first cell starts nothing (no level 0 play to update 3500); with level $00 beaten the same keys start it (2839).
 

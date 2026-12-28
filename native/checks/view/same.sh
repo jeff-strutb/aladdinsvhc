@@ -21,14 +21,14 @@ for f in native/checks/plays/p*.txt native/checks/plays/boss16-2hits.txt; do
   last=$(awk '$1 ~ /^[0-9]+$/ { n = $1 } END { print n + 600 }' "$f")
   echo "$(basename "$f" .txt) $last $root/$f" >> "$runs"
 done
+base_res=$(sh native/checks/data.sh "$base") && new_res=$(sh native/checks/data.sh "$new") || exit 1
 one() {   # name updates input
   for side in base new; do
     if [ $side = base ]; then bin=$base; v=256x224; else bin=$new; v=$view; fi
     if [ "$3" = - ]; then in=""; cheat=0; else in="--input $3"; cheat=1; fi   # the plays select their level with the cheat set from the start
-    res=$(dirname "$bin")/../Resources   # a macOS build keeps game.dat in the bundle; the headless host reads PORT_RESDIR
-    [ -f "$res/game.dat" ] || res=$(dirname "$bin")
+    if [ $side = base ]; then res=$base_res; else res=$new_res; fi
     if [ $side = base ]; then extra=${SAME_BASE_ENV:-}; else extra=${SAME_NEW_ENV:-}; fi   # SAME_BASE_ENV, SAME_NEW_ENV="NAME=VALUE ...": environment for one side only (the runahead check)
-    (cd "$(dirname "$bin")" && env PORT_SAVEDIR=$out/save.$1.$side PORT_RESDIR=$res ALADDIN_DEV_CHEAT=$cheat ALADDIN_VIEW=$v ALADDIN_DEV_TRACE=1 ALADDIN_DEV_ACTORS=2 ALADDIN_DEV_VIDEO=1 $extra \
+    (cd "$(dirname "$bin")" && env PORT_SAVEDIR=$out/save.$1.$side PORT_RESDIR="$res" ALADDIN_DEV_CHEAT=$cheat ALADDIN_VIEW=$v ALADDIN_DEV_TRACE=1 ALADDIN_DEV_ACTORS=2 ALADDIN_DEV_VIDEO=1 $extra \
       "$bin" --headless --updates "$2" $in > "$out/$1.$side.out" 2> "$out/$1.$side.err")
     echo $? > "$out/$1.$side.exit"
   done

@@ -1,6 +1,6 @@
 /*
  * sound_tables.h: the sound's own tables (the sound session's file): the songs, the effects, the instruments, the samples
- * and the driver's tables, as the converter (tools/convert/sound_tables.c) made them from the cartridge's upload lists
+ * and the driver's tables, as the converter (setup/convert/sound_tables.c) made them from the cartridge's upload lists
  * and game.dat holds them, what audio/'s driver plays.
  *
  * A track is a list of events: notes and the commands between them, each command with its values; its jumps and loops

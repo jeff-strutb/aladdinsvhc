@@ -7,13 +7,13 @@
  *       the screen over the game's picture BASE (a P6 ppm) in a window W x H as the game shows it (scaled to the window's height,
  *       centred, nearest), the overlays laid as slot_grid.c lays them, page PAGE (0 on) with cell SEL (0-3) chosen. With
  *       PICS_PREFIX, every picture the screen shows is also written as PICS_PREFIX-LL.ppm (LL the level, hex), as the screen has it.
- *   DATA_TEST_DIR names the folder of cart.dat and level_pictures.dat.
+ *   DATA_TEST_DIR names the folder of game.dat and level_pictures.dat (native/checks/data_given.h).
  */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-#include "data/data.h"
+#include "../data_given.h"
 #include "game/beaten.h"
 #include "nshvc/nshvc.h"
 #include "pause/level_screen.h"
@@ -21,22 +21,10 @@
 #include "pause/slot_grid.h"
 #include "system/state.h"
 #include "video/level_picture.h"
+#include "video/view.h"
 
-static FILE *asset_file;
+View view;                              /* the readers of the actors' tables name it; not used here */
 
-nshvc_asset nshvc_asset_open(const char *path)
-{
-    nshvc_asset a = { 0 };
-    const char *dir = getenv("DATA_TEST_DIR");
-    char full[4096];
-
-    snprintf(full, sizeof full, "%s/%s", dir ? dir : ".", path);
-    asset_file = fopen(full, "rb");
-    a.id = asset_file ? 1 : 0;
-    return a;
-}
-uint32_t nshvc_asset_read(nshvc_asset a, void *data, uint32_t size) { (void)a; return (uint32_t)fread(data, 1, size, asset_file); }
-void nshvc_asset_close(nshvc_asset a) { (void)a; fclose(asset_file); }
 const char *nshvc_controller_label(uint32_t c, uint32_t ctl) { (void)c; (void)ctl; return ""; }
 nshvc_display nshvc_display_info(void) { nshvc_display d; memset(&d, 0, sizeof d); return d; }
 nshvc_image nshvc_image_create(uint32_t w, uint32_t h, nshvc_image_format f) { nshvc_image i = { 0 }; (void)w; (void)h; (void)f; return i; }
@@ -116,6 +104,8 @@ int main(int argc, char **argv)
     int bw, bh, ww, wh, page, sel, x, y, d, i;
     uint32_t *base, *win, *img;
     float sc, sx, s, ox, oy;
+    size_t pics_bytes;
+    uint8_t *pics;
 
     if (argc < 7) {
         fprintf(stderr, "usage: level_check BASE.ppm W H PAGE SEL OUT.ppm [PICS_PREFIX]\n");
@@ -125,7 +115,10 @@ int main(int argc, char **argv)
     if (!base)
         return 1;
     ww = atoi(argv[2]); wh = atoi(argv[3]); page = atoi(argv[4]); sel = atoi(argv[5]);
-    data_load();
+    data_given();
+    pics = data_file("level_pictures.dat", &pics_bytes);
+    if (!LevelPicturesGive(pics, pics_bytes))
+        return 1;
     level_screen_open();
     {
         extern void slot_grid_select_for_check(int index);

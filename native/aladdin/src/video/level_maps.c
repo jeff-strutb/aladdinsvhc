@@ -429,11 +429,14 @@ static void build_layer(int layer, unsigned layout)
     m->made = m->on;
 }
 
+static int skipped;
+void LevelMapsSkip(int on) { skipped = on; }
+
 void LevelMapsBuild(void)
 {
     unsigned back = level_map_layout_count(g.level) > 1 ? 1u : 0u;
 
-    if (runahead_guard())
+    if (skipped || runahead_guard())
         return;
 
     build_layer(0, 0);

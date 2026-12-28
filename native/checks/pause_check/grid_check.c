@@ -15,33 +15,22 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "data/data.h"
+#include "../data_given.h"
 #include "nshvc/nshvc.h"
 #include "pause/menu_art.h"
 #include "pause/slot_grid.h"
 #include "system/saves.h"
+#include "video/view.h"
 
-static FILE *asset_file;
+View view;                              /* the readers of the actors' tables name it; not used here */
 
-nshvc_asset nshvc_asset_open(const char *path)
-{
-    nshvc_asset a = { 0 };
-    const char *dir = getenv("DATA_TEST_DIR");
-    char full[4096];
-
-    snprintf(full, sizeof full, "%s/%s", dir ? dir : ".", path);
-    asset_file = fopen(full, "rb");
-    a.id = asset_file ? 1 : 0;
-    return a;
-}
-uint32_t nshvc_asset_read(nshvc_asset a, void *data, uint32_t size) { (void)a; return (uint32_t)fread(data, 1, size, asset_file); }
-void nshvc_asset_close(nshvc_asset a) { (void)a; fclose(asset_file); }
 const char *nshvc_controller_label(uint32_t c, uint32_t ctl) { (void)c; (void)ctl; return ""; }
 nshvc_display nshvc_display_info(void) { nshvc_display d; memset(&d, 0, sizeof d); return d; }
 nshvc_image nshvc_image_create(uint32_t w, uint32_t h, nshvc_image_format f) { nshvc_image i = { 0 }; (void)w; (void)h; (void)f; return i; }
 void nshvc_image_write(nshvc_image i, const void *t) { (void)i; (void)t; }
 void nshvc_overlay_set(uint32_t id, nshvc_image i, const float c[6], float a) { (void)id; (void)i; (void)c; (void)a; }
 void SoundQueueAdd(unsigned char c) { (void)c; }
+void runahead_keep(void *p, size_t bytes, const char *name) { (void)p; (void)bytes; (void)name; }   /* controls.c's state: no runahead here */
 
 static uint32_t *read_ppm(const char *path, int *w, int *h)
 {
@@ -114,7 +103,7 @@ int main(int argc, char **argv)
         return 1;
     ww = atoi(argv[2]); wh = atoi(argv[3]); game = !strcmp(argv[4], "game");
     page = atoi(argv[5]); sel = atoi(argv[6]); ask = atoi(argv[7]); used = atoi(argv[8]);
-    data_load();
+    data_given();
     if ((env = getenv("GRID_PICS")) != NULL) {
         char *list = strdup(env), *item, *save = NULL;
 

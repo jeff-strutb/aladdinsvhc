@@ -9,12 +9,12 @@ set -u
 app=$1; out=$2; play=$3; last=$4; from=$5; to=$6; u=$7; k=${8:-12}
 root=$(pwd)
 d=$out/$(basename "$play" .txt)-$from-$to-$u; rm -rf "$d"; mkdir -p "$d/chg" "$d/same" "$d/fresh"
-res=$(cd "$(dirname "$app")" && pwd)/$(basename "$app")/Contents/Resources
 bin=$(cd "$(dirname "$app")" && pwd)/$(basename "$app")/Contents/MacOS/aladdin
+res=$(sh "$root/native/checks/data.sh" "$bin") || exit 1
 if [ "$play" = - ]; then in=""; cheat=0; else case $play in /*) in="--input $play" ;; *) in="--input $root/native/checks/plays/$play" ;; esac; cheat=1; fi
 run() {   # name view [extra env]
   n=$1; v=$2; shift 2
-  (cd "$(dirname "$bin")" && env PORT_RESDIR=$res ALADDIN_DEV_CHEAT=$cheat ALADDIN_VIEW=${v}x224 ALADDIN_DEV_TRACE=1 ALADDIN_DEV_ACTORS=2 ALADDIN_DEV_VIDEO=1 \
+  (cd "$(dirname "$bin")" && env PORT_RESDIR="$res" ALADDIN_DEV_CHEAT=$cheat ALADDIN_VIEW=${v}x224 ALADDIN_DEV_TRACE=1 ALADDIN_DEV_ACTORS=2 ALADDIN_DEV_VIDEO=1 \
     ALADDIN_DEV_SHOTS=$d/$n ALADDIN_DEV_SHOT_EVERY=1 ALADDIN_DEV_SHOT_FROM=$u ${CHANGE_ENV:-} "$@" \
     perl -e 'alarm 900; exec @ARGV' "$bin" --headless --updates "$last" $in > "$d/$n.out" 2> "$d/$n.err"; echo $? > "$d/$n.exit")
 }

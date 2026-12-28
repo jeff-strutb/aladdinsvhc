@@ -9,7 +9,8 @@
  * ALADDIN_DEV_BOT_WAY="x,y;x,y;...": waypoints, planned from the map (DevMapDump) and pictures: the player goes to each in turn
  * (y -1: only x counts, x -1: only y), goes back to the nearest earlier one when it falls well below the last reached on a climb, and after the
  * last follows the exit spots. ALADDIN_DEV_BOT_GE=N: the search by an archive of places (below), N copies at a time: it finds the
- * whole way to the level's exit before the first update is played. Linux only (fork).
+ * whole way to the level's exit before the first update is played. Linux only (fork),
+ * and only in the headless build (CMakeLists.txt): the game players get can start no other process.
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -182,7 +183,7 @@ void DevDump(uint64_t u)
     fclose(f);
 }
 
-#ifdef __unix__
+#if defined ALADDIN_DEV_BOT_BUILD && defined __unix__
 #include <sys/mman.h>
 #include <sys/wait.h>
 #include <unistd.h>

@@ -160,7 +160,7 @@ const uint8_t *video_kind_graphics(uint8_t kind, uint32_t offset, uint32_t bytes
  * WHAT IT DOES: Loads packed set `set` (graphics), named by the tables at
  * the place its entry gives.
  * HOW: UnpackSetBegin (81:BB04), UnpackBegin (81:BB3D) and UnpackGroup
- * (81:BB49) are the converter's (tools/convert/graphics.c): game.dat holds
+ * (81:BB49) are the converter's (setup/convert/graphics.c): game.dat holds
  * the set's graphics unpacked, with its entry.
  */
 void UnpackSet(int set)

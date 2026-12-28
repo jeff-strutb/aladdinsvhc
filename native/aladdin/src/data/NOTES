@@ -1,6 +1,6 @@
 data/: the game's data as typed tables (plan section 3). game.dat holds a
 section per file here (store.h, sections.def) and the pool of byte streams
-(pool.h). The files here read them; tools/convert/ makes them from the
+(pool.h). The files here read them; setup/convert/ makes them from the
 cartridge, and is the only place its banks and addresses are.
 
 Who writes what (the master's work split, 2026-11-19; PLAN.md "Files"):
@@ -14,7 +14,7 @@ Shared formats (stage 2's), 2026-11-19:
   mode7_screens.c the Mode 7 pictures (title, Genie wheel, the ending's fourth scene), their tiles
                   turned to a byte a pixel and their maps, made by the converter
   level_maps.c    the level maps: headers ($80:E3DC, 66), block lists and tiles, layouts ($80:E460, 66)
-  (the sound's upload lists, the table at $85:8000, are read by tools/convert/sound_tables.c alone: the game has the
+  (the sound's upload lists, the table at $85:8000, are read by setup/convert/sound_tables.c alone: the game has the
    bank it makes, sound_tables.c)
 Area tables written here before the split, now their areas':
   video_tables.c  the quarter sine ($82:87D4, 64 steps)       -> video

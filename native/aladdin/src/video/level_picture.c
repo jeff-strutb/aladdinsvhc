@@ -15,8 +15,10 @@
 #include "game/beaten.h"
 #include "game/game.h"
 #include "level/level.h"
-#include "nshvc/nshvc.h"
+#include "convert/data_md5.h"
 #include "map/map.h"
+#include "setup.h"
+#include "system/snapshot.h"
 #include "system/state.h"
 #include "system/system.h"
 #include "video/level_maps.h"
@@ -240,66 +242,99 @@ int LevelPicture(unsigned level, uint32_t *rgb)
 /* ---- the file: "LPIC", version 1, count, width, height, then per picture its level and w x h pixels, all 32 bit little
    endian, then FNV-1a 32 of everything before ---- */
 #define FILE_NAME "level_pictures.dat"
-#define FILE_VERSION 1u
 #define PIXELS (LEVEL_PICTURE_W * LEVEL_PICTURE_H)
 
-static uint32_t fnv(uint32_t h, const uint8_t *p, size_t n)
-{
-    while (n--)
-        h = (h ^ *p++) * 16777619u;
-    return h;
-}
-
-static void put32(uint8_t *p, uint32_t v)
+static uint8_t *put32(uint8_t *p, uint32_t v)
 {
     p[0] = (uint8_t)v;
     p[1] = (uint8_t)(v >> 8);
     p[2] = (uint8_t)(v >> 16);
     p[3] = (uint8_t)(v >> 24);
+    return p + 4;
 }
 
-void LevelPicturesMake(uint64_t update)
+/* the whole file into `file` (LEVEL_PICTURES_BYTES), each level loaded in turn */
+static int make(uint8_t *file)
 {
-    const char *path = getenv("ALADDIN_MAKE_PICTURES");
     static uint32_t rgb[PIXELS];
-    uint8_t head[20], word[4];
+    uint8_t *at = file;
     uint32_t sum = 2166136261u;
-    FILE *f;
 
-    if (!path || !*path || update != 1)
-        return;
-    f = fopen(path, "wb");
-    if (!f) {
-        fprintf(stderr, "make pictures: cannot write %s\n", path);
-        exit(1);
-    }
-    memcpy(head, "LPIC", 4);
-    put32(head + 4, FILE_VERSION);
-    put32(head + 8, BEATEN_LEVELS);
-    put32(head + 12, LEVEL_PICTURE_W);
-    put32(head + 16, LEVEL_PICTURE_H);
-    fwrite(head, sizeof head, 1, f);
-    sum = fnv(sum, head, sizeof head);
+    memcpy(at, "LPIC", 4);
+    at = put32(at + 4, LEVEL_PICTURES_VERSION);
+    at = put32(at, BEATEN_LEVELS);
+    at = put32(at, LEVEL_PICTURE_W);
+    at = put32(at, LEVEL_PICTURE_H);
     for (unsigned i = 0; i < BEATEN_LEVELS; i++) {
         unsigned level = BeatenListLevel(i);
 
         if (!LevelPicture(level, rgb)) {
-            fprintf(stderr, "make pictures: level $%02X has no picture\n", level);
-            exit(1);
+            fprintf(stderr, "level pictures: level $%02X has none\n", level);
+            return 0;
         }
-        put32(word, level);
-        fwrite(word, 4, 1, f);
-        sum = fnv(sum, word, 4);
-        for (unsigned k = 0; k < PIXELS; k++) {
-            put32(word, 0xFF000000u | rgb[k]);
-            fwrite(word, 4, 1, f);
-            sum = fnv(sum, word, 4);
+        at = put32(at, level);
+        for (unsigned k = 0; k < PIXELS; k++)
+            at = put32(at, 0xFF000000u | rgb[k]);
+    }
+    for (const uint8_t *p = file; p < at; p++)
+        sum = (sum ^ *p) * 16777619u;
+    put32(at, sum);
+    return 1;
+}
+
+static int is_this_versions(const uint8_t *file, size_t bytes, char md5[33])
+{
+    setup_md5 m;
+    uint8_t d[16];
+
+    setup_md5_init(&m);
+    setup_md5_update(&m, file, bytes);
+    setup_md5_final(&m, d);
+    setup_md5_hex(d, md5);
+    return !strcmp(md5, ALADDIN_PICTURES_MD5);
+}
+
+void LevelPicturesStart(const char *dir)
+{
+    char path[2300], made[2310], md5[33];
+    size_t bytes = 0, most = snapshot_max(), kept;
+    uint8_t *file, *state;
+
+    setup_join(path, sizeof path, dir, FILE_NAME);
+    file = setup_read_file(path, &bytes);
+    if (file && is_this_versions(file, bytes, md5) && LevelPicturesGive(file, bytes)) {
+        free(file);
+        return;
+    }
+    free(file);
+    /* a level's load leaves the game in that level: the state is kept, and put back after it */
+    file = malloc(LEVEL_PICTURES_BYTES);
+    state = malloc(most);
+    kept = file && state ? snapshot_save_silent(state, most) : 0;
+    if (!kept) {
+        fprintf(stderr, "level pictures: not made\n");
+        free(file);
+        free(state);
+        return;
+    }
+    LevelMapsSkip(1);
+    view_original(1);
+    bytes = make(file) ? LEVEL_PICTURES_BYTES : 0;
+    view_original(0);
+    LevelMapsSkip(0);
+    if (!snapshot_load(state, kept)) {
+        fprintf(stderr, "level pictures: the game's state could not be put back\n");
+        exit(1);
+    }
+    free(state);
+    if (bytes && !is_this_versions(file, bytes, md5))
+        fprintf(stderr, "level pictures: their MD5 is %s, not %s\n", md5, ALADDIN_PICTURES_MD5);
+    else if (bytes && LevelPicturesGive(file, bytes)) {
+        snprintf(made, sizeof made, "%s.new", path);
+        if (!setup_write_file(made, file, bytes) || !setup_rename(made, path)) {        /* (made again at the next start) */
+            fprintf(stderr, "level pictures: %s could not be written\n", path);
+            setup_rmtree(made);
         }
     }
-    put32(word, sum);
-    fwrite(word, 4, 1, f);
-    fclose(f);
-    printf("make pictures: %u levels, %s\n", (unsigned)BEATEN_LEVELS, path);
-    fflush(NULL);
-    exit(0);
+    free(file);
 }

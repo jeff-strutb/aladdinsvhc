@@ -24,7 +24,7 @@ void store_raw(Store *s, void *p, size_t n)
         memcpy(s->bytes + s->len, p, n);
     } else {
         if (n > s->cap - s->len)
-            die("a section is short: extract it again");
+            die("a section is short");
         memcpy(p, s->bytes + s->len, n);
     }
     s->len += n;
@@ -38,7 +38,7 @@ void store_list(Store *s, void *p_to_array, size_t elem, uint32_t *count)
     memcpy(&array, p_to_array, sizeof array);
     if (!s->saving) {
         if (*count > (s->cap - s->len) / elem)
-            die("a section is short: extract it again");
+            die("a section is short");
         array = malloc(*count ? *count * elem : 1);
         if (!array)
             die("no memory");

@@ -12,6 +12,8 @@
 
 /* LayersFill, for a level's play: both layers' maps built from the level's map and the layers shown from them */
 void LevelMapsBuild(void);
+/* while on, LevelMapsBuild does nothing: a level loaded for its picture alone (video/level_picture.c) needs no margins */
+void LevelMapsSkip(int on);
 /* DisplayDefaults: no level's layers are shown (the still screens' pictures are the video maps) */
 void LevelMapsOff(void);
 /* LevelBackdropStart (levels 7 and $17): the backdrop is a picture uploaded into BACK_TALL, not the level's map */

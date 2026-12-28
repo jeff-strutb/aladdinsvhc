@@ -1,6 +1,6 @@
 /*
  * store.h: game.dat's sections. Each file of data/ names its tables once, in its <name>_store function; the same
- * function writes them (tools/convert) and reads them back (data_load). A section is its file's tables one after
+ * function writes them (native/setup/convert) and reads them back (data_load). A section is its file's tables one after
  * another, as they lie in memory (little-endian, fixed-width fields).
  */
 #ifndef ALADDIN_DATA_STORE_H

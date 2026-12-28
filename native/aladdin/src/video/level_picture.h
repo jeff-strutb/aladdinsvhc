@@ -6,7 +6,10 @@
 #ifndef ALADDIN_LEVEL_PICTURE_H
 #define ALADDIN_LEVEL_PICTURE_H
 
+#include <stddef.h>
 #include <stdint.h>
+
+#include "game/beaten.h"
 
 #define LEVEL_PICTURE_W 96      /* the crop's size, the save screen's picture size: one game pixel to one menu pixel, never scaled (LEVELSELECT.md section 4) */
 #define LEVEL_PICTURE_H 72
@@ -46,10 +49,15 @@ void PicLevelLoad(unsigned level, PicLoaded *loaded);
    no map. */
 int LevelPicture(unsigned level, uint32_t *rgb);
 
-/* The pictures of every level of the list, made once when the game is built (tools/make_pictures.sh: ALADDIN_MAKE_PICTURES=FILE
-   runs LevelPicture for each and writes FILE, which is packaged beside game.dat) and read here. 0xAARRGGBB, LEVEL_PICTURE_W x
-   LEVEL_PICTURE_H, or NULL when the file is missing or not valid (the whole file is refused) or the level has none. */
+/* The pictures of every level of the list, 0xAARRGGBB, LEVEL_PICTURE_W x LEVEL_PICTURE_H: they are made once, on the first launch,
+   and kept as level_pictures.dat in the folder of the game's data (native/setup). LevelPictureOf: NULL while there are none, or the
+   level has none. */
+#define LEVEL_PICTURES_VERSION 1u
+#define LEVEL_PICTURES_BYTES (20 + (size_t)BEATEN_LEVELS * (4 + 4 * LEVEL_PICTURE_W * LEVEL_PICTURE_H) + 4)
 const uint32_t *LevelPictureOf(unsigned level);
-void LevelPicturesMake(uint64_t update);    /* called each update: at update 1 with ALADDIN_MAKE_PICTURES set, writes the file and ends the run */
+int LevelPicturesGive(const uint8_t *file, size_t bytes);       /* the file's bytes, taken over by copy: 0 when they are not valid */
+/* at the start of the first update: the file read from `dir`, or, where it is missing or not this version's, the pictures made and
+   written there. The state of the game is as it was after it */
+void LevelPicturesStart(const char *dir);
 
 #endif

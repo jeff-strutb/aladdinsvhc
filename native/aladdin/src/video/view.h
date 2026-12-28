@@ -61,6 +61,8 @@ int view_choose_still(void);
 void view_target(int level, int32_t *w, int32_t *h, int *square);
 int view_apply(int32_t w, int32_t h, int square);
 int view_forced(void);
+/* while on, the view a level asks for is the original's, whatever the window */
+void view_original(int on);
 void view_dev_at(uint64_t update);
 
 #endif

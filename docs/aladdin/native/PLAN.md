@@ -160,7 +160,8 @@ What waits (`docs/aladdin/TASKS.md`, `docs/aladdin/ACTORS.md`, and calls counted
 
 ### Layout
 
-The tree as it is on main (stage 0, `b941e4e` and `d9fcb02`):
+The tree as it was at stage 0 (`b941e4e` and `d9fcb02`). Since 1.07 the game makes its data itself, from the player's ROM, on the first
+launch (`native/setup`), so `assets/` and `extract_assets.py` are gone:
 
 ```
 native/aladdin/

@@ -1,13 +1,13 @@
 #!/bin/sh
 # crop_check.sh MACBIN [U]: the crop a save through the pause menu keeps is the picture of the saved state, with runahead on and off.
-# MACBIN is the Metal build run headless (the null renderer reads no picture), PORT_RESDIR its Resources. A play (p1-1) runs to U
+# MACBIN is the Metal build run headless (the null renderer reads no picture). A play (p1-1) runs to U
 # (default 4720), where Escape opens the pause menu and keys choose SAVE MENU and slot 1; the slot's crop is compared pixel for pixel
 # with the crop of the picture a plain run shows for the world after update U-1 (the plain run's shot at update U+1: pictures are
 # one update behind), cut as saves_crop cuts it around the player. Prints the pixels that differ of 6,912 for runahead 0 and 1.
 set -u
 bin=$(cd "$(dirname "$1")" && pwd)/$(basename "$1"); u=${2:-4720}
 S=${CROP_OUT:-$(pwd)/build/aladdin/native/crop}; mkdir -p "$S"; S=$(cd "$S" && pwd)
-res=$(dirname "$bin")/../Resources
+res=$(sh "$(dirname "$0")/../data.sh" "$bin") || exit 1
 python3 -I - "$u" "$S/m.txt" <<'PY'
 import sys
 u = int(sys.argv[1])

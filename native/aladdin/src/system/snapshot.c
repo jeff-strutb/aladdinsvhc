@@ -247,7 +247,7 @@ static uint8_t *section(Out *o, uint32_t tag, size_t len)
     return p + 8;
 }
 
-size_t snapshot_save(uint8_t *buf, size_t cap)
+static size_t save(uint8_t *buf, size_t cap, int sound)
 {
     Out o = { buf + 16, buf + cap, 0 };
     uint8_t *p;
@@ -293,7 +293,7 @@ size_t snapshot_save(uint8_t *buf, size_t cap)
         between_art_save(p);
     if ((p = section(&o, TAG_OAM, oam_snapshot_size())) != NULL)
         oam_snapshot_save(p);
-    if ((p = section(&o, TAG_SOUND, MUSIC_SNAPSHOT_BYTES)) != NULL && !music_snapshot_save(p)) {
+    if ((p = section(&o, TAG_SOUND, sound ? MUSIC_SNAPSHOT_BYTES : 0)) != NULL && sound && !music_snapshot_save(p)) {
         fprintf(stderr, "snapshot: the sound's state could not be taken\n");
         return 0;
     }
@@ -307,6 +307,9 @@ size_t snapshot_save(uint8_t *buf, size_t cap)
     put32(buf + 12, (uint32_t)(o.at - buf));
     return (size_t)(o.at - buf);
 }
+
+size_t snapshot_save(uint8_t *buf, size_t cap) { return save(buf, cap, 1); }
+size_t snapshot_save_silent(uint8_t *buf, size_t cap) { return save(buf, cap, 0); }
 
 /* ---- load ---- */
 
@@ -349,7 +352,7 @@ int snapshot_load(const uint8_t *buf, size_t len)
             return 0;
         }
     if (at != end || s[TAG_G].len != sizeof flat || s[TAG_STAT].len != stat_total() ||
-        s[TAG_VIEW].len != 6 * 4 || s[TAG_SOUND].len != MUSIC_SNAPSHOT_BYTES) {
+        s[TAG_VIEW].len != 6 * 4 || (s[TAG_SOUND].len != MUSIC_SNAPSHOT_BYTES && s[TAG_SOUND].len != 0)) {
         fprintf(stderr, "snapshot: a section has the wrong length\n");
         return 0;
     }
@@ -419,7 +422,7 @@ int snapshot_load(const uint8_t *buf, size_t len)
         fprintf(stderr, "snapshot: more level map sizes than the pool holds\n");
     between_art_load(s[TAG_ART].data, s[TAG_ART].len, slots_count() > SLOTS_STD ? 256u + 16u * (slots_count() - SLOTS_STD) : 256u);
     video_mode7_rewrite();
-    if (!music_snapshot_load(s[TAG_SOUND].data))
+    if (s[TAG_SOUND].len && !music_snapshot_load(s[TAG_SOUND].data))
         fprintf(stderr, "snapshot: the sound driver is not running; the sound is left as it is\n");
     between_rebase();
     return 1;

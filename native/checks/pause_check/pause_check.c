@@ -10,7 +10,7 @@
  *       a trailing c FILTER at CATHODE RAY, not OFF);
  *       ctl: the list as where the platform has no keyboard (the buttons alone)
  *
- * It reads game.dat from the directory DATA_TEST_DIR (the game's data: the text and the colours).
+ * It reads game.dat from the folder DATA_TEST_DIR (native/checks/data_given.h): the text and the colours.
  * Each says on stderr how long its drawing took.
  */
 #include <stdio.h>
@@ -18,7 +18,7 @@
 #include <string.h>
 #include <time.h>
 
-#include "data/data.h"
+#include "../data_given.h"
 #include "nshvc/nshvc.h"
 #include "input/controls.h"
 #include "pause/menu_art.h"
@@ -26,21 +26,7 @@
 #include "video/view.h"
 
 View view;                              /* the readers of the actors' tables name it; the menu does not use it */
-static FILE *asset_file;
 
-nshvc_asset nshvc_asset_open(const char *path)
-{
-    nshvc_asset a = { 0 };
-    const char *dir = getenv("DATA_TEST_DIR");
-    char full[4096];
-
-    snprintf(full, sizeof full, "%s/%s", dir ? dir : ".", path);
-    asset_file = fopen(full, "rb");
-    a.id = asset_file ? 1 : 0;
-    return a;
-}
-uint32_t nshvc_asset_read(nshvc_asset a, void *data, uint32_t size) { (void)a; return (uint32_t)fread(data, 1, size, asset_file); }
-void nshvc_asset_close(nshvc_asset a) { (void)a; fclose(asset_file); }
 const char *nshvc_controller_label(uint32_t c, uint32_t ctl) { (void)c; (void)ctl; return ""; }
 void runahead_keep(void *p, size_t bytes, const char *name) { (void)p; (void)bytes; (void)name; }   /* controls.c's state: no runahead here */
 
@@ -123,7 +109,7 @@ int main(int argc, char **argv)
 
         if (!base)
             return 1;
-        data_load();
+        data_given();
         win = calloc((size_t)ww * (size_t)wh, 4);
         sc = (float)wh / (float)bh;                 /* the picture scaled to the window's height, centred */
         sx = (float)ww - (float)bw * sc;

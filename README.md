@@ -41,10 +41,13 @@ through from the title to "The End"; the work now is enhancements.
 
 ### Play it
 
-Download **Aladdin Builder** for macOS, Windows or Linux from the
-[Releases page](https://github.com/jeff-strutb/aladdinsvhc/releases). The game's data is copyrighted, so nothing here
-ships it: give the builder your own ROM of Aladdin (USA), which it checks by MD5, and it builds the native game for your
-machine. The ROM is not needed once the build is done. ([builder/README.md](builder/README.md))
+Download the game for macOS, Windows or Linux from the
+[Releases page](https://github.com/jeff-strutb/aladdinsvhc/releases) and start it. The game's data is copyrighted, so
+nothing here ships it: the first time, the game asks for your own ROM of Aladdin (USA), checks it by MD5 and makes its data
+from it. The ROM is asked for once, and is not needed after that. ([release/README.md](release/README.md))
+
+Your saves are in the game's own folder: `saves` beside the game on Windows and Linux, in `Aladdin Data` beside the app on
+the Mac. Deleting that folder deletes them.
 
 | ![Stage 1-1 at 16:9](docs/aladdin/native/shots/remaster-market.png)<br>Stage 1-1 at 16:9: more of the level, not a wider lens | ![Stage 3-1 at 16:9](docs/aladdin/native/shots/remaster-lava.png)<br>Stage 3-1 at 16:9 |
 |---|---|
@@ -70,7 +73,7 @@ machine. The ROM is not needed once the build is done. ([builder/README.md](buil
   read their own keys and buttons, and their hints name your real keys or your controller's own buttons.
   ([PAUSE.md](docs/aladdin/native/PAUSE.md))
 - **Controllers.** Every connected controller plays and works the menus; the left stick works as the d-pad.
-- **Portable.** Options, saves and progress live in a folder beside the game.
+- **Portable.** Options, saves and progress live in the game's own folder, and go with it to another place.
 - **macOS (Metal), Windows (Direct3D 12, or Direct3D 11 without it) and Linux (Vulkan)** from one source.
   ([BUILD.md](docs/aladdin/native/BUILD.md))
 

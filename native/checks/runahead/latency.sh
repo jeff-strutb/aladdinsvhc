@@ -7,7 +7,7 @@
 set -u
 bin=$(cd "$(dirname "$1")" && pwd)/$(basename "$1"); keys=$2; at=${3:-0}
 root=$(cd "$(dirname "$0")/../../.." && pwd)
-res=$(dirname "$bin")/../Resources
+res=$(sh "$(dirname "$0")/../data.sh" "$bin") || exit 1
 out=${LATENCY_OUT:-/tmp/latency-ra}
 rm -rf "$out"; mkdir -p "$out"
 awk '$1 <= 3903' "$root/native/checks/plays/p0-0.txt" > "$out/pre.txt"
@@ -15,7 +15,7 @@ cp "$out/pre.txt" "$out/with.txt"; printf "$keys\n" >> "$out/with.txt"
 for m in 0 1; do
   for r in pre with; do
     d=$out/$m-$r; mkdir -p "$d"
-    (cd "$(dirname "$bin")" && PORT_RESDIR=$res ALADDIN_RUNAHEAD=$m ALADDIN_DEV_BETWEEN_AT=$at ALADDIN_DEV_TRACE=1 ALADDIN_DEV_ACTORS=1 \
+    (cd "$(dirname "$bin")" && PORT_RESDIR="$res" ALADDIN_RUNAHEAD=$m ALADDIN_DEV_BETWEEN_AT=$at ALADDIN_DEV_TRACE=1 ALADDIN_DEV_ACTORS=1 \
       ALADDIN_DEV_SHOTS=$d ALADDIN_DEV_SHOT_EVERY=1 ALADDIN_DEV_SHOT_FROM=4090 "$bin" --headless --updates 4240 --input "$out/$r.txt" \
       > /dev/null 2> "$out/$m-$r.err") || { echo "run failed"; exit 1; }
     (cd "$d" && for f in u*.ppm; do echo "$f $(md5 -q "$f")"; done) > "$out/$m-$r.md5"

@@ -10,8 +10,7 @@ bin=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
 old=$(cd "$2" && pwd); new=$(cd "$3" && pwd)
 out=${PROVE_OUT:-$(pwd)/build/aladdin/native/prove}
 rm -rf "$out"; mkdir -p "$out"
-res=$(dirname "$bin")/../Resources
-[ -f "$res/game.dat" ] || res=$(dirname "$bin")
+res=$(sh "$(dirname "$0")/../data.sh" "$bin") || exit 1
 one() {   # file
   f=$1; n=$(basename "$f" .txt)
   case $n in
@@ -24,7 +23,7 @@ one() {   # file
   last=$(awk '$1 ~ /^[0-9]+$/ { n = $1 } END { print n + 600 }' "$old/$f")
   for side in old new; do
     if [ $side = old ]; then dir=$old; cheat=0; else dir=$new; cheat=1; fi
-    (cd "$(dirname "$bin")" && env PORT_RESDIR=$res ALADDIN_DEV_CHEAT=$cheat $atenv ALADDIN_DEV_TRACE=1 ALADDIN_DEV_ACTORS=2 ALADDIN_DEV_VIDEO=1 \
+    (cd "$(dirname "$bin")" && env PORT_RESDIR="$res" ALADDIN_DEV_CHEAT=$cheat $atenv ALADDIN_DEV_TRACE=1 ALADDIN_DEV_ACTORS=2 ALADDIN_DEV_VIDEO=1 \
       perl -e 'alarm 900; exec @ARGV' "$bin" --headless --updates "$last" --input "$dir/$f" > "$out/$n.$side.out" 2> "$out/$n.$side.raw")
     echo $? > "$out/$n.$side.exit"
     awk '/^u=3900 /{on=1} on' "$out/$n.$side.raw" > "$out/$n.$side.err"; rm -f "$out/$n.$side.raw"

@@ -6,11 +6,11 @@
 # did not change at update K (a line of INPUT with that update number), and may differ where it did. Prints the counts.
 set -u
 bin=$(cd "$(dirname "$1")" && pwd)/$(basename "$1"); in=$2; from=$3; to=$4; at=$5
-res=$(dirname "$bin")/../Resources
+res=$(sh "$(dirname "$0")/../data.sh" "$bin") || exit 1
 out=${FUTURE_OUT:-/tmp/future-ra}
 for m in 0 1; do
   d=$out/$m; rm -rf "$d"; mkdir -p "$d"
-  (cd "$(dirname "$bin")" && PORT_RESDIR=$res ALADDIN_RUNAHEAD=$m ALADDIN_DEV_BETWEEN_AT=$at ALADDIN_DEV_SHOTS=$d ALADDIN_DEV_SHOT_EVERY=1 \
+  (cd "$(dirname "$bin")" && PORT_RESDIR="$res" ALADDIN_RUNAHEAD=$m ALADDIN_DEV_BETWEEN_AT=$at ALADDIN_DEV_SHOTS=$d ALADDIN_DEV_SHOT_EVERY=1 \
     ALADDIN_DEV_SHOT_FROM=$from "$bin" --headless --updates "$to" --input "$in" > /dev/null 2>&1) || { echo "run $m failed"; exit 1; }
   (cd "$d" && for f in u*.ppm; do echo "${f#u} $(md5 -q "$f")"; done) | sed 's/\.ppm//' > "$out/$m.md5"
   rm -rf "$d"

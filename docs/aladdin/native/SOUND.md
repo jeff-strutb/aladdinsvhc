@@ -25,7 +25,7 @@ on the songs, effects and instruments `data/sound_tables.c` decodes once;
   asked what is right for the engine: an echo address only matters where the echo shares memory with data, which the
   engine's model does not have; the delay, its size, is the console capability, and the original's buffer,
   $E800-$FFFF, overlaps none of the sound data, which ends at $E7F9).
-- **The data.** The lists at $85:8000, read by the converter (`tools/convert/sound_tables.c`) alone: list 0 (the driver's
+- **The data.** The lists at $85:8000, read by the converter (`native/setup/convert/sound_tables.c`) alone: list 0 (the driver's
   tables at $02C0-$0CDB and its echo sets at $0D10), list 1 (the 81 effect entries at $1DB0, with the music's volume
   at $1DB1), list 2 (the sample directory at $3300, 78 instruments of 6 bytes at $3438, the BRR samples at
   $360C-$E7F9), lists 16-54 (the 39 songs, each one block at $0D20). The converter decodes them once, when game.dat is made,

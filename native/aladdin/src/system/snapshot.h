@@ -18,6 +18,8 @@ int snapshot_available(void);
 size_t snapshot_max(void);
 /* the state at this moment into buf (cap bytes): the bytes written, 0 on failure (a message on stderr says why) */
 size_t snapshot_save(uint8_t *buf, size_t cap);
+/* the same without the sound, which its load leaves as it is: before the sound driver runs (video/level_picture.c) */
+size_t snapshot_save_silent(uint8_t *buf, size_t cap);
 /* the state put back from buf (as snapshot_save wrote it, here or in another run of a build of this layout): 1 on success;
    on 0 nothing was changed: the layout, the lengths and every code in it are checked first */
 int snapshot_load(const uint8_t *buf, size_t len);

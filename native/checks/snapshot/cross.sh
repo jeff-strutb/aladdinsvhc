@@ -10,7 +10,7 @@
 # Env: SNAP_SAVE_ENV, SNAP_LOAD_ENV: extra environment for A, for B (a planted omission, ALADDIN_RUNAHEAD).
 set -u
 bin=$(cd "$(dirname "$1")" && pwd)/$(basename "$1"); play=$2; S=$3; K=$4; base=${5:--}; L=${6:-300}
-res=$(dirname "$bin")/../Resources
+res=$(sh "$(dirname "$0")/../data.sh" "$bin") || exit 1
 out=${SNAP_OUT:-/tmp/snapshot-cross}; rm -rf "$out"; mkdir -p "$out/a" "$out/b"
 D=$((L + 1 - S))
 python3 - "$play" "$base" "$S" "$L" "$out" <<'PY'
@@ -36,7 +36,8 @@ B += [(n + D, k) for n, k in A if n > S]
 open(out + '/a.txt', 'w').write(''.join('%d %s\n' % (n, ' '.join(k)) for n, k in A))
 open(out + '/b.txt', 'w').write(''.join('%d %s\n' % (n, ' '.join(k)) for n, k in B))
 PY
-env_common="PORT_RESDIR=$res ALADDIN_DEV_CHEAT=1 ALADDIN_DEV_TRACE=1 ALADDIN_DEV_ACTORS=2 ALADDIN_DEV_VIDEO=1 ALADDIN_DEV_STATE_HASH=2 ALADDIN_DEV_SHOT_EVERY=1"
+export PORT_RESDIR="$res"
+env_common="ALADDIN_DEV_CHEAT=1 ALADDIN_DEV_TRACE=1 ALADDIN_DEV_ACTORS=2 ALADDIN_DEV_VIDEO=1 ALADDIN_DEV_STATE_HASH=2 ALADDIN_DEV_SHOT_EVERY=1"
 (cd "$(dirname "$bin")" && env $env_common ALADDIN_DEV_SNAP_SAVE=$out/snap@$S ALADDIN_DEV_SHOTS=$out/a ALADDIN_DEV_SHOT_FROM=$S ${SNAP_SAVE_ENV:-} \
   perl -e 'alarm 600; exec @ARGV' "$bin" --headless --updates $((S + K + 3)) --input "$out/a.txt" > /dev/null 2> "$out/a.err") || { echo "run A failed"; tail -3 "$out/a.err"; exit 1; }
 (cd "$(dirname "$bin")" && env $env_common $([ "${SNAP_SAME:-0}" = 1 ] && echo "ALADDIN_DEV_SNAP_SAVE=$out/snap2@$S ALADDIN_DEV_SNAP_LOAD=$out/snap2@$L" || echo "ALADDIN_DEV_SNAP_LOAD=$out/snap@$L") ALADDIN_DEV_SHOTS=$out/b ALADDIN_DEV_SHOT_FROM=$((L + 1)) ${SNAP_LOAD_ENV:-} \

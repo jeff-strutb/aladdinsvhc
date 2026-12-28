@@ -28,6 +28,7 @@ View view = { VIEW_ORIGINAL_W, VIEW_ORIGINAL_H, 0, 0, 0 };
 static long window_w, window_h; /* ALADDIN_DEV_WINDOW_AT: the window's pixels the rule reads, from that update on (0: none given) */
 static int forced;              /* ALADDIN_VIEW gave the view */
 static int32_t forced_w, forced_h;
+static int original;            /* view_original */
 
 /* a size kept to the original's at least, and even, so that the original's view sits at whole pixels in it */
 static int32_t size_of(long v, int32_t least)
@@ -123,6 +124,12 @@ void view_target(int level, int32_t *w, int32_t *h, int *square)
     int32_t sw, sh;
     double a;
 
+    if (original) {
+        *w = VIEW_ORIGINAL_W;
+        *h = VIEW_ORIGINAL_H;
+        *square = 0;
+        return;
+    }
     if (forced) {
         *w = forced_w;
         *h = forced_h;
@@ -150,6 +157,11 @@ void view_target(int level, int32_t *w, int32_t *h, int *square)
 int view_apply(int32_t w, int32_t h, int square)
 {
     return set(w, h, square);
+}
+
+void view_original(int on)
+{
+    original = on;
 }
 
 int view_forced(void)

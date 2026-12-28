@@ -1,6 +1,6 @@
 /*
  * sound_tables.c: the sound's tables (sound_tables.h), read from game.dat as they lie in memory: the converter
- * (tools/convert/sound_tables.c) made them from the cartridge's upload lists, the tracks as typed events and each sample
+ * (setup/convert/sound_tables.c) made them from the cartridge's upload lists, the tracks as typed events and each sample
  * as the engine plays it. Nothing is decoded here.
  */
 #include "data/sound_tables.h"

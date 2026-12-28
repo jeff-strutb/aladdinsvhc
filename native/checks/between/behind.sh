@@ -15,12 +15,13 @@ shift_by=${BEHIND_SHIFT:-1}       # NEW's picture u + shift_by against BASE's u:
 root=$(pwd)
 out=${BEHIND_OUT:-$root/build/aladdin/native/behind}
 rm -rf "$out"; mkdir -p "$out"
+base_res=$(sh native/checks/data.sh "$base") && new_res=$(sh native/checks/data.sh "$new") || exit 1
 fail=0
-run() {   # side bin from name updates input
+run() {   # side bin from name updates input data
   d=$out/$4.$1
   mkdir -p "$d"
   if [ "$6" = - ]; then in=""; cheat=0; else in="--input $6"; cheat=1; fi   # the plays select their level with the cheat set from the start
-  (cd "$(dirname "$2")" && PORT_RESDIR=$(dirname "$2")/../Resources ALADDIN_DEV_CHEAT=$cheat ALADDIN_DEV_SHOTS=$d ALADDIN_DEV_SHOT_EVERY=$every \
+  (cd "$(dirname "$2")" && PORT_RESDIR="$7" ALADDIN_DEV_CHEAT=$cheat ALADDIN_DEV_SHOTS=$d ALADDIN_DEV_SHOT_EVERY=$every \
     ALADDIN_DEV_SHOT_PHASE=$3 "$2" --headless --updates "$5" $in > "$d.out" 2>&1)
   echo $? > "$d.exit"
   (cd "$d" && for f in u*.ppm; do [ -f "$f" ] && echo "$(md5 -q "$f") $f"; done) > "$d.md5"
@@ -31,8 +32,8 @@ run() {   # side bin from name updates input
     echo "$(basename "$f" .txt) $(awk '$1 ~ /^[0-9]+$/ { n = $1 } END { print n + 600 }' "$f") $root/$f"
   done; } > "$out/runs.txt"
 while read -r name last input; do
-  run base "$base" 0 "$name" "$last" "$input" &
-  run new "$new" "$shift_by" "$name" "$last" "$input" &
+  run base "$base" 0 "$name" "$last" "$input" "$base_res" &
+  run new "$new" "$shift_by" "$name" "$last" "$input" "$new_res" &
   wait
   # BASE's picture uN against NEW's u(N+1), joined by number
   awk 'NR == FNR { sub(/^u/, "", $2); sub(/\.ppm$/, "", $2); b[$2 + s] = $1; next }

@@ -7,7 +7,7 @@ import os, re, subprocess, sys
 app, play = sys.argv[1], sys.argv[2]
 n = int(sys.argv[3]) if len(sys.argv) > 3 else 3
 last = 600 + max(int(l.split()[0]) for l in open(play) if l.split() and l.split()[0].isdigit())
-res = os.path.join(os.path.dirname(app), '..', 'Resources')
+res = subprocess.run(['sh', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'data.sh'), app], check=True, stdout=subprocess.PIPE, text=True).stdout.strip()
 env = dict(os.environ, PORT_RESDIR=res, ALADDIN_VIEW='256x224', ALADDIN_DEV_CAMERA='1', ALADDIN_DEV_ACTORS='1', ALADDIN_DEV_TRACE='20')
 err = subprocess.run(['perl', '-e', 'alarm 900; exec @ARGV', app, '--headless', '--updates', str(last), '--input', play], env=env,
                      stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, errors='replace').stderr

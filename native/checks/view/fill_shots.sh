@@ -10,7 +10,7 @@
 set -u
 app=$1 out=$2 view=$3 jobs=${4:-8} only=${5:-.}
 root=$(pwd)
-res=$(cd "$(dirname "$app")/../Resources" && pwd)
+res=$(sh native/checks/data.sh "$app") || exit 1
 mkdir -p "$out"
 tmp=$(mktemp -d)
 # (a play by keys, as the chain arena, is a file in place of part-stage; a play's game differs at a wide view from the original's, so only to reach a place the walk to it needs)
@@ -73,7 +73,7 @@ while read -r name ps at last from every; do
     for place in $(echo "$at" | tr ';' ' '); do
       ci=$((ci + 1)); dd="$d/$ci"; mkdir -p "$dd"
       [ "$place" = - ] && unset ALADDIN_DEV_AT || export ALADDIN_DEV_AT=$place
-      PORT_RESDIR=$res ALADDIN_DEV_CHEAT=1 ALADDIN_VIEW=$view ALADDIN_DEV_SHOTS=$dd ALADDIN_DEV_SHOT_EVERY=$every ALADDIN_DEV_SHOT_FROM=$from \
+      PORT_RESDIR="$res" ALADDIN_DEV_CHEAT=1 ALADDIN_VIEW=$view ALADDIN_DEV_SHOTS=$dd ALADDIN_DEV_SHOT_EVERY=$every ALADDIN_DEV_SHOT_FROM=$from \
         ALADDIN_DEV_CAMERA=1 ALADDIN_DEV_ACTORS=1 ALADDIN_DEV_TRACE=20 \
         "$app" --headless --updates "$last" --input "$tmp/$name.in" > "$dd/out.txt" 2> "$dd/log.txt"
       if msg=$(python3 native/checks/view/camera_check.py "$dd/log.txt" "$from" "$last" 20 $kind); then

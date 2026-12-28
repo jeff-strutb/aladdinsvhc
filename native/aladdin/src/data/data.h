@@ -1,9 +1,9 @@
 /*
  * data.h: the cartridge's data as typed tables (plan section 3, "ROM data").
  *
- * data_load() reads assets/game.dat (tools/extract_assets.py: the tables and
- * streams of the player's own cartridge, checked by SHA-1, decoded by
- * tools/convert) once, at init, through nshvc_asset_*. The game sees each
+ * data_load() reads game.dat (the tables and streams of the player's own
+ * cartridge, checked by MD5 and decoded on the first launch, native/setup)
+ * once, at init, from the bytes data_give names. The game sees each
  * table by what it holds, through a reader, and never a bank, an address or a
  * raw read. Data that names other data is passed on as a DataRef, which only
  * data/ looks inside.
@@ -17,6 +17,7 @@
 #ifndef ALADDIN_DATA_H
 #define ALADDIN_DATA_H
 
+#include <stddef.h>
 #include <stdint.h>
 
 #include "video/video_art.h"
@@ -25,6 +26,7 @@
    the reader that takes it says); opaque outside data/ */
 typedef struct DataRef { uint32_t at; } DataRef;
 
+void data_give(const void *game_dat, size_t bytes);     /* before it: the file, kept by the caller */
 void data_load(void);           /* at init; ends the run with a message when game.dat is missing or not this game's */
 
 /* ---- graphics ---- */

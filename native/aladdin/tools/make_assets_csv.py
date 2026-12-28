@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """make_assets_csv.py DECOMP_ROOT: writes assets.csv beside this, the list of
-the cartridge's bytes that are not code, from the decompilation's own records
+the cartridge's bytes that are not code, and native/setup/convert/ranges.h, the same for the converter, from the decompilation's own records
 in DECOMP_ROOT (its checkout with build/aladdin traced).
 
 A byte is code when the game's code map (tools/aladdin/codemap.py, every
@@ -57,6 +57,19 @@ while o < len(kinds):
         rows.append('%s_%06X,%06X,%06X,%s' % (k, a, s, o, k))
 with open(os.path.join(here, 'assets.csv'), 'w') as f:
     f.write('name,start,end,reader\n' + '\n'.join(rows) + '\n')
+joined = []
+for s, e in sorted((int(r.split(',')[2], 16), int(r.split(',')[3], 16)) for r in rows):
+    if joined and s <= joined[-1][1]:
+        joined[-1][1] = max(e, joined[-1][1])
+    else:
+        joined.append([s, e])
+with open(os.path.join(here, '..', '..', 'setup', 'convert', 'ranges.h'), 'w') as f:
+    f.write('/* ranges.h: the ROM\'s bytes that are not its code, [start, end): tools/assets.csv\'s ranges, those that touch joined\n'
+            '   (tools/make_assets_csv.py writes both) */\nstatic const uint32_t data_ranges[][2] = {\n')
+    cells = ['{ 0x%06X, 0x%06X },' % (s, e) for s, e in joined]
+    for i in range(0, len(cells), 4):
+        f.write('    ' + ' '.join(cells[i:i + 4]) + '\n')
+    f.write('};\n')
 n = {k: kinds.count(k) for k in (None, 'data', 'unread', 'code-read')}
 print('ROM %d B: code %d B (S-CPU run %d, SPC700 run %d, census only %d); data %d B; unread %d B; %d ranges' % (
     len(mp), n[None], sum(1 for v in mp if v & 0x33),

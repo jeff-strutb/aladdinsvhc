@@ -20,6 +20,7 @@
 #include "nshvc/nshvc.h"
 #include "pause/menu.h"
 #include "pause/slot_grid.h"
+#include "setup.h"
 #include "system/runahead.h"
 #include "system/screen_mode.h"
 #include "system/settings.h"
@@ -176,8 +177,13 @@ static void record_input(const nshvc_input *input)
 
 static void update(const nshvc_input *input)
 {
+    static int started;
     nshvc_input bot, select;
 
+    if (!started) {
+        started = 1;
+        LevelPicturesStart(setup_data_dir());
+    }
     runahead_begin();           /* the real world back, if the last tick ran ahead */
     video_view_follow();        /* the view follows the window, before "was" is taken: nothing eases between two shapes (VIEW.md 4.8) */
     DevSnapshotSave(nshvc_updates());
@@ -212,7 +218,6 @@ static void update(const nshvc_input *input)
     DevShot(nshvc_updates());
     DevMapDump(nshvc_updates());
     DevMapDumpLevel(nshvc_updates());
-    LevelPicturesMake(nshvc_updates());
     DevDump(nshvc_updates());
     between_update_end();
     runahead_after(input, step);    /* the picture's world: the real one stepped on with the pad held (runahead.h) */
@@ -236,10 +241,13 @@ int main(int argc, char **argv)
 {
     static nshvc_game game;
 
+    /* the first launch: the data made from the player's ROM, and the folder of the saves (native/setup) */
+    argc = setup_options(argc, argv);
+    if (!setup_first_launch())
+        return setup_go;
     runahead_init(argc, argv);
     game.title = "Aladdin";
     game.id = "aladdin";
-    game.save_in_game_folder = 1;   /* saves beside the program, not in the system's folders (PAUSE.md, "Saved") */
     game.update_hz = 60;
     game.init = init;
     game.update = update;
