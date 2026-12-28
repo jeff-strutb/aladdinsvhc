@@ -6,10 +6,11 @@
  *       shows it (the picture scaled to the window's height, centred, nearest), the overlays laid as pause/menu.c lays
  *       them (menu_art_layout), the controls list with the game's default keys and buttons (the buttons' names as with
  *       no controller connected), CHOSEN the item chosen (0-8 a row, its key's cell; a trailing b its button's cell, a
- *       trailing p that cell asking; 9 RESUME, 10 DEFAULTS, 11 SAVE MENU, 12 FULL SCREEN, 13 QUIT, 14 QUIT asked);
+ *       trailing p that cell asking; 9 RESUME, 10 DEFAULTS, 11 SAVE MENU, 12 FULL SCREEN, 13 FILTER, 14 QUIT, 15 QUIT asked;
+ *       a trailing c FILTER at CATHODE RAY, not OFF);
  *       ctl: the list as where the platform has no keyboard (the buttons alone)
  *
- * It reads cart.dat from the directory DATA_TEST_DIR (the cartridge's data the game reads: the text and the colours).
+ * It reads game.dat from the directory DATA_TEST_DIR (the game's data: the text and the colours).
  * Each says on stderr how long its drawing took.
  */
 #include <stdio.h>
@@ -22,7 +23,9 @@
 #include "input/controls.h"
 #include "pause/menu_art.h"
 #include "system/system.h"
+#include "video/view.h"
 
+View view;                              /* the readers of the actors' tables name it; the menu does not use it */
 static FILE *asset_file;
 
 nshvc_asset nshvc_asset_open(const char *path)
@@ -139,6 +142,7 @@ int main(int argc, char **argv)
         v.asking = strchr(argv[5], 'p') && chosen < MENU_ROWS ? chosen : -1;
         v.full_offered = 1;
         v.full_on = 1;
+        v.crt = strchr(argv[5], 'c') != NULL;
         v.rows = (int)(sizeof k_rows / sizeof k_rows[0]);
         if (v.asking >= 0)
             snprintf(v.hint, sizeof v.hint, "PRESS A %s FOR %s   ESC CANCEL", v.col == MENU_COL_KEY ? "KEY" : "BUTTON",

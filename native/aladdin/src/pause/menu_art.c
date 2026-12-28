@@ -38,9 +38,9 @@ static int ready;
 #define CELL_FILL 0xFF100804u
 #define HINT_Y 208
 #define ITEM_Y(row) (226 + 17 * (row))
-#define ITEM_HAND_X(col) ((col) ? 190 : 34)
-#define ITEM_TEXT_X(col) ((col) ? 220 : 64)
-#define ITEM_W 138
+#define ITEM_HAND_X(col) ((col) ? 192 : 14)     /* the left column holds FILTER CATHODE RAY, 144 wide */
+#define ITEM_TEXT_X(col) ((col) ? 220 : 42)
+#define ITEM_W(col) ((col) ? 148 : 172)         /* from the hand */
 #define ITEM_H 16
 
 static uint32_t rgb(uint16_t c)
@@ -264,6 +264,7 @@ static void item_text(int item, const MenuView *v, char *out, size_t n)
     case MENU_DEFAULTS: strncpy(out, "DEFAULTS", n); break;
     case MENU_SAVE: strncpy(out, "SAVE MENU", n); break;
     case MENU_FULL: strncpy(out, v->full_on ? "FULL SCREEN ON" : "FULL SCREEN OFF", n); break;
+    case MENU_FILTER: strncpy(out, v->crt ? "FILTER CATHODE RAY" : "FILTER OFF", n); break;
     default: strncpy(out, v->quit_asked ? "REALLY QUIT" : "QUIT", n); break;
     }
     out[n - 1] = 0;
@@ -271,9 +272,9 @@ static void item_text(int item, const MenuView *v, char *out, size_t n)
 
 static void item_place(int item, int *col, int *row)
 {
-    /* RESUME and DEFAULTS; SAVE MENU and FULL SCREEN; QUIT */
-    *col = (item == MENU_DEFAULTS || item == MENU_FULL);
-    *row = item >= MENU_QUIT ? 2 : item >= MENU_SAVE;
+    /* RESUME and DEFAULTS; SAVE MENU and FULL SCREEN; FILTER and QUIT */
+    *col = (item - MENU_RESUME) % 2;
+    *row = (item - MENU_RESUME) / 2;
 }
 
 void menu_art_dynamic(uint32_t *px, int d, const MenuView *v)
@@ -328,7 +329,7 @@ int menu_art_item_at(float x, float y, int rows, int keys, int full_offered, int
         if (i == MENU_FULL && !full_offered)
             continue;
         item_place(i, &c, &r);
-        if (x >= ITEM_HAND_X(c) && x < ITEM_HAND_X(c) + ITEM_W && y >= ITEM_Y(r) - 8 && y < ITEM_Y(r) - 8 + ITEM_H + 2)
+        if (x >= ITEM_HAND_X(c) && x < ITEM_HAND_X(c) + ITEM_W(c) && y >= ITEM_Y(r) - 8 && y < ITEM_Y(r) - 8 + ITEM_H + 2)
             return i;
     }
     if (x < LIST_X || x >= LIST_X + LIST_W || y < ROW_Y(0))

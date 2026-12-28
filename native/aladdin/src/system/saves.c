@@ -5,6 +5,7 @@
  * time's six digits, the update count (u64), the crop (96 x 72 u32 0xAARRGGBB), the snapshot, a FNV-1a 64 hash of every
  * byte before it.
  */
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -12,6 +13,7 @@
 #include "game/beaten.h"
 #include "nshvc/nshvc.h"
 #include "system/saves.h"
+#include "system/screen_mode.h"
 #include "system/snapshot.h"
 #include "system/state.h"
 #include "system/system.h"
@@ -41,11 +43,33 @@ static void name_of(int slot, char *out, size_t n) { snprintf(out, n, "save_%02d
 
 /* ---- the capture ---- */
 
+/* The mean light of the window pixels (x0, y0) to (x1, y1): the television's lines and slots move a colour's light about and
+   keep its sum, so the mean of a game pixel's window pixels is its colour again, where any one of them is a slot's */
+static uint32_t mean_light(const uint32_t *px, int ww, int x0, int y0, int x1, int y1)
+{
+    static float light[256];
+    float sum[3] = { 0, 0, 0 }, n = (float)((x1 - x0 + 1) * (y1 - y0 + 1));
+    uint32_t out = 0xFF000000u;
+    int x, y, k;
+
+    if (light[255] == 0)
+        for (k = 0; k < 256; k++)
+            light[k] = powf((float)k / 255.0f, 2.2f);
+    for (y = y0; y <= y1; y++)
+        for (x = x0; x <= x1; x++)
+            for (k = 0; k < 3; k++)
+                sum[k] += light[px[y * ww + x] >> (16 - 8 * k) & 0xFF];
+    for (k = 0; k < 3; k++)
+        out |= (uint32_t)(powf(sum[k] / n, 1 / 2.2f) * 255.0f + 0.5f) << (16 - 8 * k);
+    return out;
+}
+
 /* The engine's picture is the window's, the game's picture in it scaled by the engine: for each game pixel the window pixel
-   at its middle (nearest), found through nshvc_window_to_picture. Exact where the scale is a whole number and with no window. */
+   at its middle (nearest), found through nshvc_window_to_picture. Exact where the scale is a whole number and with no window.
+   With the Cathode Ray filter on, the mean of its window pixels (mean_light). */
 static const uint32_t *game_picture(int *gw, int *gh, uint32_t **own)
 {
-    int ww, wh, x, y, n;
+    int ww, wh, x, y, n, crt = screen_filter_crt();
     const uint32_t *px = nshvc_picture_read(&ww, &wh);
     int32_t gx, gy, maxx = -1, maxy = -1;
     int *colx, *rowy;                   /* the first and last window pixel of each game column and row, packed */
@@ -110,7 +134,7 @@ static const uint32_t *game_picture(int *gw, int *gh, uint32_t **own)
                 for (c = 0; c < gxn; c++) {
                     n = 0;
                     if (lox[c] < 0 || loy[r] < 0) { out[r * gxn + c] = 0xFF000000u; continue; }
-                    out[r * gxn + c] = px[((loy[r] + hiy[r]) / 2) * ww + (lox[c] + hix[c]) / 2];
+                    out[r * gxn + c] = crt ? mean_light(px, ww, lox[c], loy[r], hix[c], hiy[r]) : px[((loy[r] + hiy[r]) / 2) * ww + (lox[c] + hix[c]) / 2];
                     (void)n;
                 }
             *gw = gxn;

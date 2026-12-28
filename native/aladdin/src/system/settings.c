@@ -1,7 +1,8 @@
 /*
  * settings.c: the "options" save (settings.h). Bytes: size, version, full screen, then the twelve keys, then the twelve
- * controller buttons as 16-bit little endian. A file of another size or with bindings that are not valid (controls_valid)
- * is left out whole and the defaults stand.
+ * controller buttons as 16-bit little endian, then the filter (0 off, 1 Cathode Ray). Version 1, before there was a filter,
+ * ends at the buttons: it is read as it is, the filter off. A file of another size is left out whole, and bindings that are
+ * not valid (controls_valid) are left out; the defaults stand for them.
  */
 #include <string.h>
 
@@ -9,11 +10,13 @@
 #include "nshvc/nshvc.h"
 #include "system/settings.h"
 
-#define SIZE (3 + CONTROLS_BUTTONS + 2 * CONTROLS_BUTTONS)
-#define VERSION 1
+#define SIZE_1 (3 + CONTROLS_BUTTONS + 2 * CONTROLS_BUTTONS)     /* version 1: no filter */
+#define SIZE (SIZE_1 + 1)
+#define VERSION 2
 
 static const char NAME[] = "options";
 static int full_screen = 1;             /* full screen until the player chooses a window (Jeff, 2026-11-22) */
+static int crt;                         /* the Cathode Ray filter: off until the player chooses it (Jeff, 2026-12-28) */
 static int loaded;
 
 void settings_save(void)
@@ -31,19 +34,22 @@ void settings_save(void)
         f[3 + CONTROLS_BUTTONS + 2 * b] = (uint8_t)c;
         f[4 + CONTROLS_BUTTONS + 2 * b] = (uint8_t)(c >> 8);
     }
+    f[SIZE_1] = (uint8_t)crt;
     nshvc_save_write(NAME, f, sizeof f);
 }
 
 void settings_load(void)
 {
-    uint8_t f[SIZE], keys[CONTROLS_BUTTONS];
+    uint8_t f[SIZE + 1], keys[CONTROLS_BUTTONS];
     uint16_t ctl[CONTROLS_BUTTONS];
-    int b;
+    int b, n;
 
     loaded = 1;
-    if (nshvc_save_read(NAME, f, sizeof f) != (int)sizeof f || f[0] != SIZE || f[1] != VERSION)
+    n = nshvc_save_read(NAME, f, sizeof f);     /* a byte more than the file has, so a longer one is seen */
+    if (!(n == SIZE && f[0] == SIZE && f[1] == VERSION) && !(n == SIZE_1 && f[0] == SIZE_1 && f[1] == 1))
         return;
     full_screen = f[2] != 0;
+    crt = n == SIZE && f[SIZE_1] == 1;
     memcpy(keys, f + 3, sizeof keys);
     for (b = 0; b < CONTROLS_BUTTONS; b++)
         ctl[b] = (uint16_t)(f[3 + CONTROLS_BUTTONS + 2 * b] | f[4 + CONTROLS_BUTTONS + 2 * b] << 8);
@@ -65,5 +71,22 @@ void settings_full_screen_set(int on)
     if (full_screen == (on != 0))
         return;
     full_screen = on != 0;
+    settings_save();
+}
+
+int settings_crt(void)
+{
+    if (!loaded)
+        settings_load();
+    return crt;
+}
+
+void settings_crt_set(int on)
+{
+    if (!loaded)
+        settings_load();
+    if (crt == (on != 0))
+        return;
+    crt = on != 0;
     settings_save();
 }

@@ -6,7 +6,8 @@
  * (Windows, macOS, Linux) and its controller button alone elsewhere (controls_keys_listed); a cell chosen asks for the
  * next key (the key's cell) or controller button (the button's), which it takes, the button that had it taking the old
  * one. Then RESUME, DEFAULTS (the game's own keys and buttons), FULL SCREEN (full screen or a window, kept in the
- * settings) and QUIT (asks once more, saves the settings and ends the run through the engine). The menu's input is its
+ * settings), FILTER (Cathode Ray or off, kept there too) and QUIT (asks once more, saves the settings and ends the run
+ * through the engine). The menu's input is its
  * own and never goes through the bindings (controls_menu_read): the arrows, d-pad or stick move (left and right between
  * a row's cells), Enter or the controller's Start chooses, Escape or the controller's Back resumes; a click of the pointer
  * chooses what it is on and presses it. A cell chosen listens only once what chose it has been let go; Escape, the
@@ -201,6 +202,7 @@ void menu_draw(void)
     v.quit_asked = m.quit_asked;
     v.full_offered = screen_mode_can_switch();
     v.full_on = screen_mode_full();
+    v.crt = screen_filter_crt();
     labels(&v);
     if (m.asking >= 0) {
         const char *what = m.col == MENU_COL_KEY ? "KEY" : "BUTTON";
@@ -266,8 +268,8 @@ static int move(int i, int *col, uint16_t dir)
         return i;
     }
     {
-        /* RESUME DEFAULTS / SAVE MENU FULL SCREEN / QUIT: the neighbour in the direction, FULL SCREEN skipped where not offered */
-        static const int col_of[MENU_ITEMS - MENU_ROWS] = { 0, 1, 0, 1, 0 }, row_of[MENU_ITEMS - MENU_ROWS] = { 0, 0, 1, 1, 2 };
+        /* RESUME DEFAULTS / SAVE MENU FULL SCREEN / FILTER QUIT: the neighbour in the direction, FULL SCREEN skipped where not offered */
+        static const int col_of[MENU_ITEMS - MENU_ROWS] = { 0, 1, 0, 1, 0, 1 }, row_of[MENU_ITEMS - MENU_ROWS] = { 0, 0, 1, 1, 2, 2 };
         int c = col_of[i - MENU_ROWS], r = row_of[i - MENU_ROWS], j, best = i;
 
         if (dir & PAD_UP && r == 0) {   /* the list's last row, at the cell over the item */
@@ -366,6 +368,9 @@ static int activate(int item, uint16_t held)
         break;
     case MENU_FULL:
         screen_mode_set(!screen_mode_full());
+        break;
+    case MENU_FILTER:
+        screen_filter_crt_set(!screen_filter_crt());
         break;
     case MENU_QUIT:
         if (!m.quit_asked) {

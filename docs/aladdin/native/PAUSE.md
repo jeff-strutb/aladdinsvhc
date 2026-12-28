@@ -27,8 +27,8 @@ Jeff, 2026-11-30: the controller picture and its tags are replaced by a plain li
   the options screen's first control type) are not listed; their keys and buttons still work and still take part in swaps.
   With no controller connected the BUTTON column names the buttons as an Xbox controller does (the engine names the bits by
   those places). Under the list: RESUME; DEFAULTS (the game's own keys and buttons back); SAVE MENU (the save slots' screen,
-  SAVES.md); FULL SCREEN ON or OFF (not offered where the window cannot switch); QUIT. The items lie RESUME DEFAULTS / SAVE
-  MENU FULL SCREEN / QUIT.
+  SAVES.md); FULL SCREEN ON or OFF (not offered where the window cannot switch); FILTER CATHODE RAY or OFF; QUIT. The items
+  lie RESUME DEFAULTS / SAVE MENU FULL SCREEN / FILTER QUIT.
 - **Remapping.** Pad 1 only: the game reads one pad and pad 2's buttons do nothing in it. A cell chosen (Enter, the
   controller's Start, or a click) asks for that cell's device alone: the KEY cell for the next key, the BUTTON cell for the
   next button on any controller ("PRESS A KEY FOR JUMP   ESC CANCEL"; the cell reads PRESS); a press on the other device is
@@ -38,7 +38,7 @@ Jeff, 2026-11-30: the controller picture and its tags are replaced by a plain li
   button.
 - **Input.** The menus' input never goes through the bindings (`controls_menu_read`): the arrows, d-pad or left stick move
   among the items (up and down the list's rows, left and right between a row's KEY and BUTTON cells, down from the last row
-  to RESUME under KEY or DEFAULTS under BUTTON, then among RESUME and DEFAULTS, SAVE MENU and FULL SCREEN, QUIT), Enter or
+  to RESUME under KEY or DEFAULTS under BUTTON, then among RESUME and DEFAULTS, SAVE MENU and FULL SCREEN, FILTER and QUIT), Enter or
   the controller's Start chooses, Escape or the controller's Back goes back; a click of the pointer chooses and presses what
   it is on (a row's cell, the nearer cell on the rest of the row, an item). The menu opens on RESUME with the KEY cell
   current when the keyboard was used last and the BUTTON cell when a controller was. Remapping a game button cannot change a menu. Hints name the device last used: ENTER
@@ -47,12 +47,18 @@ Jeff, 2026-11-30: the controller picture and its tags are replaced by a plain li
 - **Full screen.** Full screen until the player chooses a window, then as they left it: the choice is saved, and a switch made
   by the system's own keys (the View menu, F11, Alt+Enter) is saved too (`system/screen_mode.c`, as Stunt Race FX's
   `display.c`). Nothing is offered where the engine cannot switch (`full_screen_switch` 0).
+- **Filter.** (Jeff, 2026-12-28.) Off until the player chooses it. CATHODE RAY is the engine's own simulated television
+  (`nshvc_display_filter`, nativeshvc 6.37; its `docs/api.md` section 3.1): the whole picture, the menus too, switched at once
+  and put back at the next start (`system/screen_mode.c`). Off, the engine adds nothing to the picture. A save's picture is
+  read from the window, so with the filter on each of its pixels is the mean light of its window pixels (`system/saves.c`,
+  `mean_light`), not one pixel of a line or a slot.
 - **Quit.** QUIT asks once more (it reads REALLY QUIT; moving off it or shutting the menu undoes the ask), then saves the
   settings and ends the run through `nshvc_quit`. Stunt Race FX's desktop menu has no quit and its items do not ask; the
   iPhone menu quits the race at once. Here a second press is asked because the original's progress is passwords, so a quit
   from the middle of a level loses the level.
-- **Saved.** One file, `options` in the engine's save folder (`system/settings.c`): full screen and the keys and controller
-  buttons. A file of another size, or with bindings that are not valid, is ignored whole. This is the first file the game
+- **Saved.** One file, `options` in the engine's save folder (`system/settings.c`): full screen, the keys and controller
+  buttons, and the filter (40 bytes, version 2). Version 1 (39 bytes, before the filter) is read with the filter off and written
+  as version 2 at the next save. A file of another size is ignored whole; bindings that are not valid are ignored. This is the first file the game
   saves (plan decision 4 kept progress to passwords; Jeff allowed this file, 2026-11-23). Everything the game saves (this file, and the saved games and beaten-levels files on the branches that add them) goes through the engine's save API, so it all follows the folder below. The folder is the game's own, not the system's: see "Where the game saves" below.
 
 ## Where the game saves
@@ -151,3 +157,8 @@ for that it is scaled down. It does not depend on the view's shape (256 x 224 or
   the gaps, a short list, the items).
 - By hand, in a window on a Mac: Escape opens it, Down and B move and choose, FULL SCREEN switched to full screen and back
   and the saved file followed, QUIT asked then ended the program.
+- The filter (2026-12-28, macOS arm64, engine `8026cd6`, 6.37): in a window, Escape, Down twice and Enter turned it on, and
+  the picture read back shows the menu through it; the next start had it on from its first pictures; chosen again it went off. A version 1 `options` with changed bindings
+  kept them. `same.sh` (the 16 December build on the engine before, against this one): 21 runs, 0 differ. `hold.sh` exit 0,
+  `crop_check.sh` 0 pixels differ. A save's picture taken in a window with the filter on differs from the one with it off by a
+  mean of 2.1 of 255 a channel. Windows (Direct3D 12) builds; it has not been run with the filter there, nor on Linux.

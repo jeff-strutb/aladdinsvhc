@@ -12,7 +12,7 @@ python3 -I - "$u" "$S/m.txt" <<'PY'
 import sys
 u = int(sys.argv[1])
 o = [l.rstrip('\n') for l in open('native/checks/plays/p1-1.txt') if l.split() and l.split()[0].isdigit() and int(l.split()[0]) < u]
-o += [f"{u} key=1B", f"{u+1}", f"{u+10} key=28", f"{u+13}", f"{u+20} key=5A", f"{u+23}", f"{u+40} key=5A", f"{u+43}"]
+o += [f"{u} key=1B", f"{u+1}", f"{u+10} key=28", f"{u+13}", f"{u+20} key=0D", f"{u+23}", f"{u+40} key=0D", f"{u+43}"]
 open(sys.argv[2], 'w').write('\n'.join(o) + '\n')
 PY
 run() {   # name updates input env...

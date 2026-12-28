@@ -2,7 +2,7 @@
 
 ## Building the native game
 
-The game is `native/aladdin` (its icon `native/aladdin/icon/icon.png`, the box art, which the build turns into each platform's icon), built against nativeshvc's checkout (API 6.12 or later, for the game's own save folder; tested at `8b5461e` on 6.7 before that; the sound driver needs 6.6 or later) beside this one. Run
+The game is `native/aladdin` (its icon `native/aladdin/icon/icon.png`, the box art, which the build turns into each platform's icon), built against nativeshvc's checkout (API 6.37 or later, for the Cathode Ray filter; tested at `8026cd6`) beside this one. Run
 from the repository root. The cartridge's data is never committed; `extract_assets.py` checks the ROM's SHA-1
 (`bd5fea18ce7456cc0231a39473927d8ea9c6589b`) and writes `native/aladdin/assets/game.dat`, which the build copies
 beside the program:

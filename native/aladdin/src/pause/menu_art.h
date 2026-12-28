@@ -15,10 +15,10 @@ enum { MENU_PAL_GLOVE, MENU_PAL_CREAM, MENU_PAL_GOLD, MENU_PAL_PINK };   /* the 
 
 /* the items, in the order the menu moves among them: the controls list's rows (at most nine: the four directions, the
    game's four actions, Start; top to bottom), then RESUME and DEFAULTS in a row, SAVE MENU and FULL SCREEN under them,
-   QUIT under those */
+   FILTER and QUIT under those */
 enum {
     MENU_ROWS = 9,
-    MENU_RESUME = MENU_ROWS, MENU_DEFAULTS, MENU_SAVE, MENU_FULL, MENU_QUIT, MENU_ITEMS
+    MENU_RESUME = MENU_ROWS, MENU_DEFAULTS, MENU_SAVE, MENU_FULL, MENU_FILTER, MENU_QUIT, MENU_ITEMS
 };
 /* a row's cells: its key (only where the platform has a keyboard, controls_keys_listed) and its controller button */
 enum { MENU_COL_KEY, MENU_COL_CTL };
@@ -30,6 +30,7 @@ typedef struct {
     int asking;                         /* the row whose cell `col` waits for its key or button; -1 none */
     int quit_asked;                     /* QUIT chosen once: it reads REALLY QUIT */
     int full_offered, full_on;          /* FULL SCREEN shown, and whether on */
+    int crt;                            /* FILTER: 1 CATHODE RAY, 0 OFF */
     int rows;                           /* the rows listed */
     int keys;                           /* 1: each row shows its key and its controller button; 0: the button alone */
     char hint[48];                      /* the choose and resume hint in the names of the device in use */
