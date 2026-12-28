@@ -48,7 +48,7 @@ Jeff, 2026-11-30: the controller picture and its tags are replaced by a plain li
   by the system's own keys (the View menu, F11, Alt+Enter) is saved too (`system/screen_mode.c`, as Stunt Race FX's
   `display.c`). Nothing is offered where the engine cannot switch (`full_screen_switch` 0).
 - **Filter.** (Jeff, 2026-12-28.) Off until the player chooses it. CATHODE RAY is the engine's own simulated television
-  (`nshvc_display_filter`, nativeshvc 6.37; its `docs/api.md` section 3.1): the whole picture, the menus too, switched at once
+  (`nshvc_display_filter`, nativeshvc 6.37.1; its `docs/api.md` section 3.1): the whole picture, the menus too, switched at once
   and put back at the next start (`system/screen_mode.c`). Off, the engine adds nothing to the picture. A save's picture is
   read from the window, so with the filter on each of its pixels is the mean light of its window pixels (`system/saves.c`,
   `mean_light`), not one pixel of a line or a slot.
@@ -162,3 +162,6 @@ for that it is scaled down. It does not depend on the view's shape (256 x 224 or
   kept them. `same.sh` (the 16 December build on the engine before, against this one): 21 runs, 0 differ. `hold.sh` exit 0,
   `crop_check.sh` 0 pixels differ. A save's picture taken in a window with the filter on differs from the one with it off by a
   mean of 2.1 of 255 a channel. Windows (Direct3D 12) builds; it has not been run with the filter there, nor on Linux.
+  Run again the same day on engine `b602ec9` (6.37.1, which keeps the filter's blending of alternate dots off overlays, and so
+  off the menus' lettering): the same results, `same.sh` this time against the build on 6.37; the menu's lettering in a
+  1776 x 1332 window has 7% more contrast along the line.
