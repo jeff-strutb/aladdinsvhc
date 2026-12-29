@@ -51,9 +51,11 @@ cat > "$NOTES" <<EOF
 **The download is the finished game; there is no Builder any more.** The first time you start it, it asks for your own ROM of the cartridge, checks it by MD5 and makes the game's data from it in a moment. **The ROM is asked for once**: after that you can archive or remove it, and new versions do not ask for it again. The game's data is copyrighted, so it is not included.
 
 ### New in $VERSION
-- **Linux, NVIDIA cards: a crash fixed.** With the Cathode Ray filter on, the game could stop with a Vulkan error (VkResult -4).
+- **The Cathode Ray filter blends dithered shading all the way**: to its edges, and where it is narrow. Until now a checkerboard was left there.
 
-New in 1.08: a better Cathode Ray filter (pause menu, Filter), with sharper writing, scanlines and phosphors that stay visible in white, and a glow round what is bright.
+New in 1.09: with the filter on, the game no longer stops on Linux with an NVIDIA card.
+
+**1.07 and 1.08 have been taken down.** In both, turning the Cathode Ray filter on could stop the game on Linux with an NVIDIA card, and in 1.07 also on Windows with Direct3D 11. If you have either one, please update: your saves and settings stay, and it does not ask for the ROM again.
 
 Saved games from 1.06 and later load in $VERSION. Those from 1.05 and earlier do not; the levels you have beaten and your settings carry over.
 
