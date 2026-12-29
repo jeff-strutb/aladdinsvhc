@@ -2,7 +2,7 @@
 
 ## Building the native game
 
-The game is `native/aladdin` (its icon `native/aladdin/icon/icon.png`, the box art, which the build turns into each platform's icon), built against nativeshvc's checkout (6.37.1 or later, for the Cathode Ray filter: 6.37 has it but softens the menus' lettering; built on 6.40.2, `dddc110`, which `release/ENGINE` names) beside this one. Run
+The game is `native/aladdin` (its icon `native/aladdin/icon/icon.png`, the box art, which the build turns into each platform's icon), built against nativeshvc's checkout (6.37.1 or later, for the Cathode Ray filter: 6.37 has it but softens the menus' lettering; built on 6.40.3, `f622066`, which `release/ENGINE` names) beside this one. Run
 from the repository root. No build holds any of the cartridge's data. The game makes it itself, the first time it is started,
 from the player's ROM (`native/setup/setup.h`): `game.dat`, and `level_pictures.dat`, the level select's 19 pictures of 96 x 72, which
 the game's own loader makes in the first update. A run without a window is given the ROM the first time:

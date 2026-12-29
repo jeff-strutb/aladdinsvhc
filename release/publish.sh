@@ -51,9 +51,11 @@ cat > "$NOTES" <<EOF
 **The download is the finished game; there is no Builder any more.** The first time you start it, it asks for your own ROM of the cartridge, checks it by MD5 and makes the game's data from it in a moment. **The ROM is asked for once**: after that you can archive or remove it, and new versions do not ask for it again. The game's data is copyrighted, so it is not included.
 
 ### New in $VERSION
-- **A better Cathode Ray filter** (pause menu, Filter): sharper writing, scanlines and phosphors that stay visible in white, and a glow round what is bright.
+- **Linux, NVIDIA cards: a crash fixed.** With the Cathode Ray filter on, the game could stop with a Vulkan error (VkResult -4).
 
-With the filter off, the picture is as it was. Saved games from 1.06 and 1.07 load in $VERSION. Those from 1.05 and earlier do not; the levels you have beaten and your settings carry over.
+New in 1.08: a better Cathode Ray filter (pause menu, Filter), with sharper writing, scanlines and phosphors that stay visible in white, and a glow round what is bright.
+
+Saved games from 1.06 and later load in $VERSION. Those from 1.05 and earlier do not; the levels you have beaten and your settings carry over.
 
 ### Download
 - **macOS** (12 or later, Apple silicon and Intel): \`$NAME-macOS.zip\`. Unzip it, move Aladdin to a folder of its own or to Applications, and open it.
