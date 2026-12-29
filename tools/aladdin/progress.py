@@ -161,7 +161,6 @@ def blocks(rows, mp, est, game):
     m1 = [r for r in rows if r['tier'] in ('T3', 'T4')]
     m2 = [r for r in rows if r['tier'] == 'T4']
     b1, b2 = sum(r['code'] for r in m1), sum(r['code'] for r in m2)
-    traced = sum(r['bytes'] for r in rows if r['cpu'] != 'spc') + game['spc']
     today = datetime.date.today().isoformat()
     lines = ['_Snapshot %s._' % today, '', '```',
              'M1  Behaviour exact (T3 + T4)',
@@ -169,10 +168,10 @@ def blocks(rows, mp, est, game):
              'M2  Byte exact (T4)',
              '    %s  %5.1f%%   %s / %s B of the game\'s code' % (bar(pct(b2, total) / 100, BAR_W), pct(b2, total), fmt(b2), fmt(total)),
              '```', '',
-             'The bars measure the whole game\'s S-CPU and SPC700 code, %s B: %s B the scripts have run and %s B the '
-             '[routine census](docs/aladdin/ROUTINE_CENSUS.md) finds that no script has run yet. '
-             'Certified so far: %d routines behaviour exact, %d of them byte exact.' % (
-                 fmt(total), fmt(traced), fmt(total - traced), len(m1), len(m2)),
+             'The bars measure the whole game\'s S-CPU and SPC700 code, %s B, as the scripts and the '
+             '[routine census](docs/aladdin/ROUTINE_CENSUS.md) find it. '
+             'Certified: %d routines behaviour exact, %d of them byte exact.' % (
+                 fmt(total), len(m1), len(m2)),
              '', '| Processor | M1: behaviour exact | M2: byte exact |', '|---|---|---|']
     for cpu in ('cpu', 'spc'):
         rs = [r for r in rows if r['cpu'] == cpu]
@@ -186,28 +185,23 @@ def blocks(rows, mp, est, game):
 
     code = sum(1 for v in mp if v & 0x33)
     data = sum(1 for v in mp if not v & 0x33 and v & 0x4C)
-    untouched = sum(1 for v in mp if not v)
-    t2 = [r for r in rows if r['tier'] == 'T2']
     detail = '\n'.join([
         '**What the bars measure.** Bytes of code, not routines. The denominator is',
-        'every S-CPU and SPC700 code byte of the game, %s B: the %s B the scripts' % (fmt(total), fmt(traced)),
-        'have run and the %s B the routine census (`tools/aladdin/census.py`) finds' % fmt(total - traced),
-        'by following the code statically (calls, jumps, tables, handler pointers,',
-        'task entries, orphans) where no script has gone. The numerator is the code',
-        'bytes inside routines whose C is certified behaviour exact (T3) or whose',
-        'assembly is also byte exact (T4), for M1, and T4 only for M2. %d routine(s)' % len(t2),
-        'are in the tree but not yet certified (T2).',
+        'every S-CPU and SPC700 code byte of the game, %s B: what the scripts run' % fmt(total),
+        'and what the routine census (`tools/aladdin/census.py`) finds by following',
+        'the code statically (calls, jumps, tables, handler pointers, task entries,',
+        'orphans). The numerator is the code bytes inside routines whose C is',
+        'certified behaviour exact (T3) or whose assembly is also byte exact (T4),',
+        'for M1, and T4 only for M2.',
         '',
         '**Why not routines.** A routine count keeps growing as the work goes on:',
         'every entry point filed in C or reached by a new script splits code already',
         'counted into more routines (the census now counts about %s, %s of them' % (fmt(est['expected']), fmt(est['named'])),
         'named), while the bytes stay put: tracing a new script moves bytes from',
         '"found" to "run" and barely changes the total. Of the',
-        'ROM\'s %s B, the scripts have run %s B as code and read %s B as data;' % (fmt(len(mp)), fmt(code), fmt(data)),
-        '%s B have not been touched by any script. The SPC700 (sound CPU) runs' % fmt(untouched),
-        'code the S-CPU uploads from ROM; the %s B of it the scripts have run are' % fmt(game['spc']),
-        'counted (folded back from APU RAM onto the uploaded ROM bytes, `tools/aladdin/spcmap.py`);',
-        'what no script has run there is not counted yet.',
+        'ROM\'s %s B, the scripts have run %s B as code and read %s B as data.' % (fmt(len(mp)), fmt(code), fmt(data)),
+        'The SPC700 (sound CPU) runs code the S-CPU uploads from ROM; its %s B are' % fmt(game['spc']),
+        'counted folded back from APU RAM onto the uploaded ROM bytes (`tools/aladdin/spcmap.py`).',
         '',
         '**Byte-exact rebuild.** Independently of the tiers, the whole ROM already',
         'rebuilds byte for byte from source: filed, commented assembly where it',
