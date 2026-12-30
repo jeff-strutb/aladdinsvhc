@@ -51,9 +51,10 @@ cat > "$NOTES" <<EOF
 **The download is the finished game; there is no Builder any more.** The first time you start it, it asks for your own ROM of the cartridge, checks it by MD5 and makes the game's data from it in a moment. **The ROM is asked for once**: after that you can archive or remove it, and new versions do not ask for it again. The game's data is copyrighted, so it is not included.
 
 ### New in $VERSION
-- **The Cathode Ray filter asks much less of the graphics chip**, and its light holds steady on displays faster than 60 Hz, where what moved could flicker.
+- **The game takes a lot less of the graphics chip**, with the Cathode Ray filter on or off.
+- **The Cathode Ray filter on displays of 120 Hz or more** draws the picture from the top down as a television's beam does, which keeps motion sharper, and it no longer flashes when a picture comes late. The game checks as it starts whether your computer can do it. To choose for yourself, change \`beam=auto\` to \`on\` or \`off\` in \`settings.txt\`, in the folder with your saves.
 
-New in 1.10: the filter blends dithered shading all the way, to its edges and where it is narrow. New in 1.09: with the filter on, the game no longer stops on Linux with an NVIDIA card.
+New in 1.11: the filter is faster, and its light holds steady on displays faster than 60 Hz. New in 1.10: the filter blends dithered shading all the way, to its edges and where it is narrow. New in 1.09: with the filter on, the game no longer stops on Linux with an NVIDIA card.
 
 **1.07 and 1.08 have been taken down.** In both, turning the Cathode Ray filter on could stop the game on Linux with an NVIDIA card, and in 1.07 also on Windows with Direct3D 11. If you have either one, please update: your saves and settings stay, and it does not ask for the ROM again.
 
