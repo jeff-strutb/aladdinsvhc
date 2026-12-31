@@ -1,7 +1,7 @@
 /*
  * save_screen.c: the save slots' screen (save_screen.h).
  *
- * In game: an empty slot saves at once; a used one asks OVERWRITE, LOAD or CANCEL, then (as QUIT asks REALLY QUIT) once more
+ * In game: an empty slot saves at once; a used one asks OVERWRITE, LOAD or CANCEL, then (as QUIT asks REALLY?) once more
  * before it does it. From the title: a used slot asks once, then loads; an empty one does nothing.
  */
 #include <stdio.h>

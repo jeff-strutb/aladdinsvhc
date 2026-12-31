@@ -29,7 +29,7 @@ size_t snapshot_save(uint8_t *b, size_t cap) { if (cap < sizeof world) return 0;
 int snapshot_load(const uint8_t *b, size_t n) { if (n != sizeof world) return 0; memcpy(world, b, n); return 1; }
 uint32_t snapshot_layout_mark(void) { return mark; }
 uint64_t nshvc_updates(void) { return 4321; }
-int screen_filter_crt(void) { return 0; }
+int screen_filter(void) { return 0; }
 const uint32_t *nshvc_picture_read(int *w, int *h) { (void)w; (void)h; return NULL; }
 int nshvc_window_to_picture(float x, float y, int32_t *px, int32_t *py) { (void)x; (void)y; (void)px; (void)py; return 0; }
 

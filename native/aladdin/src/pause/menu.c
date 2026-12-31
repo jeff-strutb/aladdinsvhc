@@ -1,15 +1,19 @@
 /*
  * menu.c: the pause menu (menu.h).
  *
+ * Laid out as Chrono Trigger's and Final Fantasy VI's are: a list at the left, the controls at the right, and along the foot
+ * what the chosen item is and how a setting stands.
+ *
  * Items: the controls list, a row for each thing the pad does in the game (the directions, the four actions, Start: the
  * buttons that do nothing are not listed), each with its key and its controller button where the platform has a keyboard
  * (Windows, macOS, Linux) and its controller button alone elsewhere (controls_keys_listed); a cell chosen asks for the
  * next key (the key's cell) or controller button (the button's), which it takes, the button that had it taking the old
- * one. Then RESUME, DEFAULTS (the game's own keys and buttons), FULL SCREEN (full screen or a window, kept in the
- * settings), FILTER (Cathode Ray or off, kept there too) and QUIT (asks once more, saves the settings and ends the run
+ * one, and DEFAULTS (the game's own keys and buttons) under it. In the list RESUME, SAVE MENU, FULL SCREEN (full screen or a window, kept in the
+ * settings), FILTER (off, Cathode, or that with its beam scan, kept there too; on a display under 120 Hz a box says what the
+ * beam scan needs, for a moment or until a press, and it is Cathode again) and QUIT (asks once more, saves the settings and ends the run
  * through the engine). The menu's input is its
- * own and never goes through the bindings (controls_menu_read): the arrows, d-pad or stick move (left and right between
- * a row's cells), Enter or the controller's Start chooses, Escape or the controller's Back resumes; a click of the pointer
+ * own and never goes through the bindings (controls_menu_read): the arrows, d-pad or stick move (up and down round a
+ * box, left and right between a row's cells and over to the other box), Enter or the controller's Start chooses, Escape or the controller's Back resumes; a click of the pointer
  * chooses what it is on and presses it. A cell chosen listens only once what chose it has been let go; Escape, the
  * controller's Back or a click cancels the listening (so the controller's Back cannot be given to a button; Select keeps
  * it). Buttons held as the menu shuts reach the game only once let go.
@@ -45,11 +49,13 @@ enum { O_TINT, O_PANEL, O_TAGS };       /* the engine's overlay numbers the menu
 #define SOUND_MOVE 0x0C                 /* the options screen's cursor */
 #define SOUND_OPEN 0x0E                 /* the original's pause sound */
 #define LEVEL_NO_PAUSE_SOUND 0x12
+#define TOO_SLOW_FOR 150                /* updates that the menu says the display is too slow */
 #define COOLDOWN 0x10                   /* the original's, before Start can pause again */
 
 static struct {
     int drawn;                          /* the overlays are set (menu_draw) */
     int open, requested, chosen, asking, quit_asked;
+    int too_slow;                       /* updates that it still says so of the display (screen_filter_next) */
     int col;                            /* the chosen row's cell (MENU_COL_*); `asking` waits on this cell */
     int rows, row_button[MENU_ROWS];    /* the controls list: each row's pad button, an index of controls_buttons */
     int armed;                          /* what opened the menu is let go (MenuKeys.idle): its keys count */
@@ -169,7 +175,7 @@ void menu_draw(void)
     nshvc_display disp = nshvc_display_info();
     float l = disp.safe_left, t = disp.safe_top, w = (float)disp.width - disp.safe_left - disp.safe_right;
     float h = (float)disp.height - disp.safe_top - disp.safe_bottom, s, c[6];
-    int d;
+    int d, pw;
     MenuView v;
 
     if (slot_grid_is_open()) {           /* the save screen is over it */
@@ -192,7 +198,8 @@ void menu_draw(void)
         return;
     }
     m.drawn = 1;
-    menu_art_layout(l, t, w, h, &s, &d, &m.ox, &m.oy);
+    pw = PAUSE_W(controls_keys_listed());
+    menu_art_layout_of(pw, PAUSE_H, l, t, w, h, &s, &d, &m.ox, &m.oy);
     m.scale = s;
 
     memset(&v, 0, sizeof v);
@@ -202,15 +209,14 @@ void menu_draw(void)
     v.quit_asked = m.quit_asked;
     v.full_offered = screen_mode_can_switch();
     v.full_on = screen_mode_full();
-    v.crt = screen_filter_crt();
+    v.too_slow = m.too_slow > 0;
+    v.filter = v.too_slow ? FILTER_BEAM_SCAN : screen_filter();
     labels(&v);
-    if (m.asking >= 0) {
-        const char *what = m.col == MENU_COL_KEY ? "KEY" : "BUTTON";
-
-        snprintf(v.hint, sizeof v.hint, "PRESS A %s FOR %s   %s CANCEL", what, v.action[m.asking], controls_back_name());
-        if (menu_art_text_w(v.hint) > MENU_W - 24)      /* too wide for the panel: the row lit says which */
-            snprintf(v.hint, sizeof v.hint, "PRESS A %s   %s CANCEL", what, controls_back_name());
-    } else
+    if (m.asking >= 0)
+        snprintf(v.hint, sizeof v.hint, "%s CANCEL", controls_back_name());
+    else if (v.too_slow)
+        snprintf(v.hint, sizeof v.hint, "%s OK", controls_confirm_name());
+    else
         snprintf(v.hint, sizeof v.hint, "%s CHOOSE   %s RESUME", controls_confirm_name(), controls_back_name());
 
     if (!m.tint.id) {
@@ -220,18 +226,18 @@ void menu_draw(void)
         nshvc_image_write(m.tint, black);
     }
     if (!m.panel[d].id) {
-        uint32_t *px = calloc((size_t)MENU_W * d * (size_t)MENU_H * d, 4);
+        uint32_t *px = calloc((size_t)pw * (size_t)d * PAUSE_H * (size_t)d, 4);
 
         if (!px)
             return;
-        menu_art_static(px, d);
-        m.panel[d] = nshvc_image_create((uint32_t)(MENU_W * d), (uint32_t)(MENU_H * d), NSHVC_IMAGE_RGBA);
+        menu_art_static(px, d, v.keys);
+        m.panel[d] = nshvc_image_create((uint32_t)(pw * d), (uint32_t)(PAUSE_H * d), NSHVC_IMAGE_RGBA);
         nshvc_image_write(m.panel[d], px);
         free(px);
-        m.dyn[d] = nshvc_image_create((uint32_t)(MENU_W * d), (uint32_t)(MENU_H * d), NSHVC_IMAGE_RGBA);
+        m.dyn[d] = nshvc_image_create((uint32_t)(pw * d), (uint32_t)(PAUSE_H * d), NSHVC_IMAGE_RGBA);
     }
     if (m.shown_d != d || memcmp(&m.shown, &v, sizeof v) != 0) {
-        uint32_t *px = calloc((size_t)MENU_W * d * (size_t)MENU_H * d, 4);
+        uint32_t *px = calloc((size_t)pw * (size_t)d * PAUSE_H * (size_t)d, 4);
 
         if (!px)
             return;
@@ -243,55 +249,61 @@ void menu_draw(void)
     }
     c[0] = 0, c[1] = 0, c[2] = (float)disp.width, c[3] = 0, c[4] = 0, c[5] = (float)disp.height;
     nshvc_overlay_set(O_TINT, m.tint, c, TINT_ALPHA);
-    c[0] = m.ox, c[1] = m.oy, c[2] = m.ox + MENU_W * s, c[3] = m.oy, c[4] = m.ox, c[5] = m.oy + MENU_H * s;
+    c[0] = m.ox, c[1] = m.oy, c[2] = m.ox + (float)pw * s, c[3] = m.oy, c[4] = m.ox, c[5] = m.oy + PAUSE_H * s;
     nshvc_overlay_set(O_PANEL, m.panel[d], c, 1);
     nshvc_overlay_set(O_TAGS, m.dyn[d], c, 1);
 }
 
 /* ---- moving among the items ---- */
 
-/* the item a move in direction dir goes to from item i; *col the row's cell, which left and right change on a row */
+/* the next item up or down in its box, round at the end */
+static int along(int i, int step)
+{
+    int left = i >= MENU_RESUME, first = left ? MENU_RESUME : 0, count = left ? MENU_ITEMS - MENU_RESUME : MENU_RESUME;
+
+    do
+        i = first + (i - first + step + count) % count;
+    while ((i < MENU_ROWS && i >= m.rows) || (i == MENU_FULL && !screen_mode_can_switch()));
+    return i;
+}
+
+/* how far down an item is in its box's list, from the first: the rows begin lower than RESUME, under their headings */
+static int down_list(int i, int full)
+{
+    return menu_art_item_y(i, full) - (i < MENU_ROWS ? menu_art_item_y(0, full) : menu_art_item_y(MENU_RESUME, full));
+}
+
+/* the item of the other box that is nearest in height, so that left and right again come back to where they began */
+static int across(int i)
+{
+    int full = screen_mode_can_switch(), left = i >= MENU_RESUME, y = down_list(i, full), j, best = i, least = PAUSE_H;
+
+    for (j = left ? 0 : MENU_RESUME; j < (left ? MENU_RESUME : MENU_ITEMS); j++) {
+        int away = abs(down_list(j, full) - y);
+
+        if ((j < MENU_ROWS && j >= m.rows) || (j == MENU_FULL && !full) || away >= least)
+            continue;
+        least = away;
+        best = j;
+    }
+    return best;
+}
+
+/* the item a move in direction dir goes to from item i; *col the row's cell. Left and right go through a row's cells, then
+   over to the other box, whose nearer cell is the one come to */
 static int move(int i, int *col, uint16_t dir)
 {
-    int full = screen_mode_can_switch(), keys = controls_keys_listed();
+    int first = controls_keys_listed() ? MENU_COL_KEY : MENU_COL_CTL;
 
-    if (i < MENU_ROWS) {
-        if (dir & PAD_UP)
-            return i > 0 ? i - 1 : i;
-        if (dir & PAD_DOWN) {
-            if (i + 1 < m.rows)
-                return i + 1;
-            return keys && *col == MENU_COL_CTL ? MENU_DEFAULTS : MENU_RESUME;     /* the item under the cell */
-        }
-        if (keys)
-            *col = *col == MENU_COL_KEY ? MENU_COL_CTL : MENU_COL_KEY;
+    if (dir & (PAD_UP | PAD_DOWN))
+        return along(i, dir & PAD_UP ? -1 : 1);
+    if (i < MENU_ROWS && *col != (dir & PAD_LEFT ? first : MENU_COL_CTL)) {
+        *col = dir & PAD_LEFT ? first : MENU_COL_CTL;
         return i;
     }
-    {
-        /* RESUME DEFAULTS / SAVE MENU FULL SCREEN / FILTER QUIT: the neighbour in the direction, FULL SCREEN skipped where not offered */
-        static const int col_of[MENU_ITEMS - MENU_ROWS] = { 0, 1, 0, 1, 0, 1 }, row_of[MENU_ITEMS - MENU_ROWS] = { 0, 0, 1, 1, 2, 2 };
-        int c = col_of[i - MENU_ROWS], r = row_of[i - MENU_ROWS], j, best = i;
-
-        if (dir & PAD_UP && r == 0) {   /* the list's last row, at the cell over the item */
-            if (m.rows <= 0)
-                return i;
-            if (keys)
-                *col = c ? MENU_COL_CTL : MENU_COL_KEY;
-            return m.rows - 1;
-        }
-        if (dir & PAD_UP) r--;
-        else if (dir & PAD_DOWN) r++;
-        else c = !c;
-        for (j = MENU_ROWS; j < MENU_ITEMS; j++) {
-            if (j == MENU_FULL && !full)
-                continue;
-            if (row_of[j - MENU_ROWS] == r && col_of[j - MENU_ROWS] == c)
-                return j;
-            if (row_of[j - MENU_ROWS] == r && (dir & (PAD_UP | PAD_DOWN)) && best == i)
-                best = j;
-        }
-        return best;
-    }
+    if (i >= MENU_RESUME)
+        *col = dir & PAD_LEFT ? MENU_COL_CTL : first;
+    return across(i);
 }
 
 /* ---- opening, shutting, choosing ---- */
@@ -310,6 +322,7 @@ static void open_menu(void)
     list_rows();
     m.asking = -1;
     m.quit_asked = 0;
+    m.too_slow = 0;
     m.armed = 0;
     m.shown_d = 0;
     if (g.level != LEVEL_NO_PAUSE_SOUND)
@@ -370,7 +383,7 @@ static int activate(int item, uint16_t held)
         screen_mode_set(!screen_mode_full());
         break;
     case MENU_FILTER:
-        screen_filter_crt_set(!screen_filter_crt());
+        m.too_slow = screen_filter_next() ? 0 : TOO_SLOW_FOR;
         break;
     case MENU_QUIT:
         if (!m.quit_asked) {
@@ -452,6 +465,12 @@ int menu_update(const nshvc_input *in)
         k->move = 0;
     }
 
+    if (m.too_slow > 0) {
+        ctl_last = controls_ctl_buttons(in);
+        m.too_slow = click || k->confirm || k->back ? 0 : m.too_slow - 1;
+        SoundCommandSend();
+        return 1;
+    }
     if (m.asking >= 0) {
         int vk;
         uint16_t ctl = ctl_taken(in, &ctl_last);

@@ -7,6 +7,9 @@ original's pause.
 Jeff, 2026-11-30: the controller picture and its tags are replaced by a plain list of the controls, in the same look
 (Items, below).
 
+Jeff, 2026-12-31: laid out as cleanly as the pause menus of Chrono Trigger, FF6 and Secret of Mana ("have aladdin update its menu
+so it's more cleanly laid out"): a list at the left, the controls at the right, and a line at the foot (Items, below).
+
 ## What it does
 
 - **Opening.** Start during play, where the original paused (`game/pause.c`, `PauseCheck`: full brightness, no demo, nothing
@@ -26,9 +29,10 @@ Jeff, 2026-11-30: the controller picture and its tags are replaced by a plain li
   game is built for, not by whether a keyboard is attached). The buttons that do nothing in the game (L, X and Select with
   the options screen's first control type) are not listed; their keys and buttons still work and still take part in swaps.
   With no controller connected the BUTTON column names the buttons as an Xbox controller does (the engine names the bits by
-  those places). Under the list: RESUME; DEFAULTS (the game's own keys and buttons back); SAVE MENU (the save slots' screen,
-  SAVES.md); FULL SCREEN ON or OFF (not offered where the window cannot switch); FILTER CATHODE RAY or OFF; QUIT. The items
-  lie RESUME DEFAULTS / SAVE MENU FULL SCREEN / FILTER QUIT.
+  those places). Under the rows is DEFAULTS (the game's own keys and buttons back). The other
+  items are a list at the left, in three groups: RESUME and SAVE MENU (the save slots' screen,
+  SAVES.md); FULL SCREEN (not offered where the window cannot switch) and FILTER; QUIT. A line at the foot says what the
+  chosen item is, and how a setting stands: FULL SCREEN ON, FILTER CATHODE (BEAM SCAN).
 - **Remapping.** Pad 1 only: the game reads one pad and pad 2's buttons do nothing in it. A cell chosen (Enter, the
   controller's Start, or a click) asks for that cell's device alone: the KEY cell for the next key, the BUTTON cell for the
   next button on any controller ("PRESS A KEY FOR JUMP   ESC CANCEL"; the cell reads PRESS); a press on the other device is
@@ -37,8 +41,8 @@ Jeff, 2026-11-30: the controller picture and its tags are replaced by a plain li
   keeps one of each. Escape, Tab, F11 and F12 cannot be taken. Right Shift is also Select until the key is given to another
   button.
 - **Input.** The menus' input never goes through the bindings (`controls_menu_read`): the arrows, d-pad or left stick move
-  among the items (up and down the list's rows, left and right between a row's KEY and BUTTON cells, down from the last row
-  to RESUME under KEY or DEFAULTS under BUTTON, then among RESUME and DEFAULTS, SAVE MENU and FULL SCREEN, FILTER and QUIT), Enter or
+  among the items (up and down go round a box; left and right go through a row's KEY and BUTTON cells, then over to the
+  item at the same height in the other box, and back the same way), Enter or
   the controller's Start chooses, Escape or the controller's Back goes back; a click of the pointer chooses and presses what
   it is on (a row's cell, the nearer cell on the rest of the row, an item). The menu opens on RESUME with the KEY cell
   current when the keyboard was used last and the BUTTON cell when a controller was. Remapping a game button cannot change a menu. Hints name the device last used: ENTER
@@ -47,17 +51,22 @@ Jeff, 2026-11-30: the controller picture and its tags are replaced by a plain li
 - **Full screen.** Full screen until the player chooses a window, then as they left it: the choice is saved, and a switch made
   by the system's own keys (the View menu, F11, Alt+Enter) is saved too (`system/screen_mode.c`, as Stunt Race FX's
   `display.c`). Nothing is offered where the engine cannot switch (`full_screen_switch` 0).
-- **Filter.** (Jeff, 2026-12-28.) Off until the player chooses it. CATHODE RAY is the engine's own simulated television
-  (`nshvc_display_filter`, nativeshvc 6.37.1; its `docs/api.md` section 3.1): the whole picture, the menus too, switched at once
-  and put back at the next start (`system/screen_mode.c`). Off, the engine adds nothing to the picture. A save's picture is
-  read from the window, so with the filter on each of its pixels is the mean light of its window pixels (`system/saves.c`,
-  `mean_light`), not one pixel of a line or a slot.
-- **Quit.** QUIT asks once more (it reads REALLY QUIT; moving off it or shutting the menu undoes the ask), then saves the
+- **Filter.** (Jeff, 2026-12-28.) OFF until the player chooses CATHODE or CATHODE (BEAM SCAN). CATHODE is the engine's own
+  simulated television (`nshvc_picture_shader_set`; its `docs/api.md` section 3.1): the whole picture, the menus too,
+  switched at once and put back at the next start (`system/screen_mode.c`). BEAM SCAN (Jeff, 2026-12-31) is the same filter
+  with one setting on (`nshvc_cathode_beam_scan`, nativeshvc 6.44): it draws the picture from the top down as a tube's beam
+  does. What moves is sharper with it, but some displays flicker. It needs a display at 120 Hz or more.
+  On any other, choosing it brings up "120HZ+ DISPLAY REQUIRED" in a gold frame over the menu, and after two and a half
+  seconds, or a press, the filter is CATHODE again. The next press goes on to OFF.
+  Once chosen, it reads CATHODE on a slower display and is back when the window is. Off, the engine adds nothing to the
+  picture. A save's picture is read from the window, so with the filter on each of its pixels is the mean light of its
+  window pixels (`system/saves.c`, `mean_light`), not one pixel of a line or a slot.
+- **Quit.** QUIT asks once more (it reads REALLY?; moving off it or shutting the menu undoes the ask), then saves the
   settings and ends the run through `nshvc_quit`. Stunt Race FX's desktop menu has no quit and its items do not ask; the
   iPhone menu quits the race at once. Here a second press is asked because the original's progress is passwords, so a quit
   from the middle of a level loses the level.
 - **Saved.** One file, `options` in the engine's save folder (`system/settings.c`): full screen, the keys and controller
-  buttons, and the filter (40 bytes, version 2). Version 1 (39 bytes, before the filter) is read with the filter off and written
+  buttons, and the filter (0 off, 1 Cathode, 2 with the beam scan; 40 bytes, version 2). Version 1 (39 bytes, before the filter) is read with the filter off and written
   as version 2 at the next save. A file of another size is ignored whole; bindings that are not valid are ignored. This is the first file the game
   saves (plan decision 4 kept progress to passwords; Jeff allowed this file, 2026-11-23). Everything the game saves (this file, and the saved games and beaten-levels files on the branches that add them) goes through the engine's save API, so it all follows the folder below. The folder is the game's own, not the system's: see "Where the game saves" below.
 
@@ -75,21 +84,22 @@ data are". `PORT_SAVEDIR`, where it is set beforehand, is used as it is, and not
 The text is the game's 8 x 8 text tiles (unpack set 1, the tiles the original's options screen put at $5000), the hand is that
 screen's cursor (tiles $7E, $02-$04, $12-$14, the title menu's mark too), and the colours are the palettes that screen loaded (set $08: the gold of its
 items, the cream, the pink of its title, the glove's blue), all read from the cartridge through the data layer (the options screen itself is gone from the title menu: DEPARTURES.md section 7)
-(`pause/menu_art.c`). The frame, the list's chosen-row bar and its cells are drawn from the gold's colours: the headings in
+(`pause/menu_art.c`). The frame, the boxes, the chosen row's bar and its cells are drawn from the gold's colours: the headings in
 the title's pink, the actions in gold (cream on the chosen row), each binding in cream in a cell framed in the gold's dark,
 the chosen cell framed in its light and mid, PRESS in pink while a cell asks. Stunt Race FX's controller picture
 (`SNES_controller.svg`, `pad_art.c`, `pad_glyphs.c`) is gone with the tags (2026-11-30).
 
 The title menu's second and third choices are SAVED GAMES (the save slots' screen) and LEVEL SELECT, which does nothing yet (DEPARTURES.md section 7); the pause menu is the game's only menu of settings.
 
-The save slots' screen is built from this menu's drawing kit (`menu_art.h`: panel, text, hand, box, blit) and its panel (352 x 282), in `slot_grid.[ch]` (a reusable grid) and `save_screen.[ch]` (the slots). The text tiles are the original's, whose punctuation is not at ASCII's places; `menu_art.c` maps the marks it needs (: . , - ? ! ' ( ) = ), so a `-` (a key with no name) no longer shows the multiply sign.
+The save slots' screen is built from this menu's drawing kit (`menu_art.h`: panel, text, hand, box, blit) and a panel of 352 x 282, in `slot_grid.[ch]` (a reusable grid) and `save_screen.[ch]` (the slots). The text tiles are the original's, whose punctuation is not at ASCII's places; `menu_art.c` maps the marks it needs (: . , - ? ! ' ( ) = ), so a `-` (a key with no name) no longer shows the multiply sign.
 
 Not done: the password screen's flourishes (a graphic of the screen, not text) are not in the frame, and Stunt Race FX's
 blurred picture behind its panel is not used: the picture stands under a darkening.
 
 ## Layout and scale
 
-The panel is 352 x 282 game pixels. It is drawn at a whole number of image pixels to a game pixel (1 to 6) and laid at a whole
+The panel is 408 x 250 game pixels, or 320 x 250 where only the controller's buttons are listed (`PAUSE_W`, `PAUSE_H`). The
+save slots and the level select have 352 x 282. It is drawn at a whole number of image pixels to a game pixel (1 to 6) and laid at a whole
 number of window pixels to a game pixel where the window allows, so its pixels stay square and sharp; in a window too small
 for that it is scaled down. It does not depend on the view's shape (256 x 224 or wider): it is the window's.
 
@@ -118,3 +128,10 @@ for that it is scaled down. It does not depend on the view's shape (256 x 224 or
   Run again the same day on engine `b602ec9` (6.37.1, which keeps the filter's blending of alternate dots off overlays, and so
   off the menus' lettering): the same results, `same.sh` this time against the build on 6.37; the menu's lettering in a
   1776 x 1332 window has 7% more contrast along the line.
+- The new layout and the beam scan (2026-12-31, macOS arm64 Metal, nativeshvc 6.44.0). Scripted runs of the
+  game with no window: every item of the list but FULL SCREEN, which has nothing to switch there, by keys, by click or by controller, a key and a button given anew and swapped, a cell left by Escape
+  and by a click, DEFAULTS, QUIT on the second choice alone, and left and right there and back from each item of the list.
+  The filter's steps on displays of 59, 60, 119 and 120 Hz (the rate made up for the test), 28 runs: the box on the slow ones
+  let run out, or left by Enter or Escape, and a saved BEAM SCAN there too. `hold.sh` exit 0, `crop_check.sh`
+  0 pixels differ. The menu hasn't been seen on a real 120 Hz display. `exact.sh` with `EXACT_MENU_SAVE=1` still presses Z in the menu, which takes
+  Enter now; with Enter in its place the traces are the same.

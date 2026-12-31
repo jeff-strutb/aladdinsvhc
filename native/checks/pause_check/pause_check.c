@@ -4,10 +4,10 @@
  *   pause_check menu BASE.ppm WINDOW_W WINDOW_H CHOSEN OUT.ppm [ctl]
  *       the menu over the game's picture BASE (a P6 ppm, any size) shown in a window WINDOW_W x WINDOW_H as the game
  *       shows it (the picture scaled to the window's height, centred, nearest), the overlays laid as pause/menu.c lays
- *       them (menu_art_layout), the controls list with the game's default keys and buttons (the buttons' names as with
+ *       them (menu_art_layout_of), the controls list with the game's default keys and buttons (the buttons' names as with
  *       no controller connected), CHOSEN the item chosen (0-8 a row, its key's cell; a trailing b its button's cell, a
- *       trailing p that cell asking; 9 RESUME, 10 DEFAULTS, 11 SAVE MENU, 12 FULL SCREEN, 13 FILTER, 14 QUIT, 15 QUIT asked;
- *       a trailing c FILTER at CATHODE RAY, not OFF);
+ *       trailing p that cell asking; 9 DEFAULTS, 10 RESUME, 11 SAVE MENU, 12 FULL SCREEN, 13 FILTER, 14 QUIT, 15 QUIT asked;
+ *       a trailing c FILTER at CATHODE, a trailing s at CATHODE (BEAM SCAN), not OFF);
  *       ctl: the list as where the platform has no keyboard (the buttons alone)
  *
  * It reads game.dat from the folder DATA_TEST_DIR (native/checks/data_given.h): the text and the colours.
@@ -101,7 +101,7 @@ int main(int argc, char **argv)
     double t0;
 
     if (argc >= 7 && !strcmp(argv[1], "menu")) {
-        int bw, bh, ww = atoi(argv[3]), wh = atoi(argv[4]), chosen = atoi(argv[5]), d, i, x, y;
+        int bw, bh, ww = atoi(argv[3]), wh = atoi(argv[4]), chosen = atoi(argv[5]), d, i, x, y, pw;
         uint32_t *base = read_ppm(argv[2], &bw, &bh), *win, *st, *dy;
         float s, ox, oy, sc, sx;
         MenuView v;
@@ -119,7 +119,8 @@ int main(int argc, char **argv)
 
                 win[y * ww + x] = px >= 0 && px < bw && py < bh ? base[py * bw + px] : 0xFF000000u;
             }
-        menu_art_layout(0, 0, (float)ww, (float)wh, &s, &d, &ox, &oy);
+        pw = PAUSE_W(!(argc >= 8 && !strcmp(argv[7], "ctl")));
+        menu_art_layout_of(pw, PAUSE_H, 0, 0, (float)ww, (float)wh, &s, &d, &ox, &oy);
         memset(&v, 0, sizeof v);
         v.chosen = chosen > MENU_QUIT ? MENU_QUIT : chosen;
         v.quit_asked = chosen > MENU_QUIT;
@@ -128,11 +129,10 @@ int main(int argc, char **argv)
         v.asking = strchr(argv[5], 'p') && chosen < MENU_ROWS ? chosen : -1;
         v.full_offered = 1;
         v.full_on = 1;
-        v.crt = strchr(argv[5], 'c') != NULL;
+        v.filter = strchr(argv[5], 's') ? 2 : strchr(argv[5], 'c') ? 1 : 0;
         v.rows = (int)(sizeof k_rows / sizeof k_rows[0]);
         if (v.asking >= 0)
-            snprintf(v.hint, sizeof v.hint, "PRESS A %s FOR %s   ESC CANCEL", v.col == MENU_COL_KEY ? "KEY" : "BUTTON",
-                     k_rows[chosen].action);
+            strcpy(v.hint, "ESC CANCEL");
         else
             strcpy(v.hint, "ENTER CHOOSE   ESC RESUME");
         for (i = 0; i < v.rows; i++) {
@@ -145,10 +145,10 @@ int main(int argc, char **argv)
             controls_ctl_name(v.ctl[i], controls_ctl(b));
             v.ctl[i][10] = 0;
         }
-        st = calloc((size_t)MENU_W * d * (size_t)MENU_H * d, 4);
-        dy = calloc((size_t)MENU_W * d * (size_t)MENU_H * d, 4);
+        st = calloc((size_t)pw * (size_t)d * PAUSE_H * (size_t)d, 4);
+        dy = calloc((size_t)pw * (size_t)d * PAUSE_H * (size_t)d, 4);
         t0 = now();
-        menu_art_static(st, d);
+        menu_art_static(st, d, v.keys);
         fprintf(stderr, "static (d=%d, scale %.2f): %.1f ms\n", d, s, (now() - t0) * 1000);
         t0 = now();
         menu_art_dynamic(dy, d, &v);
@@ -159,8 +159,8 @@ int main(int argc, char **argv)
             for (i = 0; i < ww * wh; i++)
                 blend(&win[i], black, 0.62f);
         }
-        over(win, ww, wh, st, MENU_W * d, MENU_H * d, ox, oy, MENU_W * s, MENU_H * s, 1);
-        over(win, ww, wh, dy, MENU_W * d, MENU_H * d, ox, oy, MENU_W * s, MENU_H * s, 1);
+        over(win, ww, wh, st, pw * d, PAUSE_H * d, ox, oy, (float)pw * s, PAUSE_H * s, 1);
+        over(win, ww, wh, dy, pw * d, PAUSE_H * d, ox, oy, (float)pw * s, PAUSE_H * s, 1);
         f = fopen(argv[6], "wb");
         fprintf(f, "P6\n%d %d\n255\n", ww, wh);
         for (i = 0; i < ww * wh; i++) {

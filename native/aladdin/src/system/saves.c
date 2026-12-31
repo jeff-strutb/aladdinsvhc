@@ -66,10 +66,10 @@ static uint32_t mean_light(const uint32_t *px, int ww, int x0, int y0, int x1, i
 
 /* The engine's picture is the window's, the game's picture in it scaled by the engine: for each game pixel the window pixel
    at its middle (nearest), found through nshvc_window_to_picture. Exact where the scale is a whole number and with no window.
-   With the Cathode Ray filter on, the mean of its window pixels (mean_light). */
+   With the filter on, the mean of its window pixels (mean_light). */
 static const uint32_t *game_picture(int *gw, int *gh, uint32_t **own)
 {
-    int ww, wh, x, y, n, crt = screen_filter_crt();
+    int ww, wh, x, y, n, crt = screen_filter() != FILTER_OFF;
     const uint32_t *px = nshvc_picture_read(&ww, &wh);
     int32_t gx, gy, maxx = -1, maxy = -1;
     int *colx, *rowy;                   /* the first and last window pixel of each game column and row, packed */

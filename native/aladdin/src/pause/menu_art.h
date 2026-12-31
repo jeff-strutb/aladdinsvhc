@@ -1,5 +1,5 @@
 /*
- * menu_art.h: the menu's pictures (menu_art.c). The panel is laid out in game pixels, MENU_W x MENU_H, as the game's own
+ * menu_art.h: the menu's pictures (menu_art.c). The panel is laid out in game pixels, PAUSE_W x PAUSE_H, as the game's own
  * 8 x 8 text is; an image holds it at an whole number D of image pixels to a game pixel. Its text, its hand and its
  * colours are the cartridge's own (the text tiles and the options screen's palettes, through the data layer).
  */
@@ -10,27 +10,30 @@
 
 enum { MENU_PAL_GLOVE, MENU_PAL_CREAM, MENU_PAL_GOLD, MENU_PAL_PINK };   /* the text palettes (the options screen's set) */
 
-#define MENU_W 352
+#define MENU_W 352                      /* the panel of the screens built with the kit (the save slots, the level select) */
 #define MENU_H 282
+#define PAUSE_W(keys) ((keys) ? 408 : 320)      /* the pause menu's, with a column of keys or without */
+#define PAUSE_H 250
 
-/* the items, in the order the menu moves among them: the controls list's rows (at most nine: the four directions, the
-   game's four actions, Start; top to bottom), then RESUME and DEFAULTS in a row, SAVE MENU and FULL SCREEN under them,
-   FILTER and QUIT under those */
+/* the items. At the right the controls list's rows (at most nine: the four directions, the game's four actions, Start; top
+   to bottom) and DEFAULTS under them; at the left the list, in three groups: RESUME and SAVE MENU, FULL SCREEN and FILTER,
+   QUIT */
 enum {
     MENU_ROWS = 9,
-    MENU_RESUME = MENU_ROWS, MENU_DEFAULTS, MENU_SAVE, MENU_FULL, MENU_FILTER, MENU_QUIT, MENU_ITEMS
+    MENU_DEFAULTS = MENU_ROWS, MENU_RESUME, MENU_SAVE, MENU_FULL, MENU_FILTER, MENU_QUIT, MENU_ITEMS
 };
 /* a row's cells: its key (only where the platform has a keyboard, controls_keys_listed) and its controller button */
 enum { MENU_COL_KEY, MENU_COL_CTL };
 
 /* what the dynamic picture shows */
 typedef struct {
-    int chosen;                         /* an item: a row (below rows) or RESUME to QUIT */
+    int chosen;                         /* an item: a row (below rows) or DEFAULTS to QUIT */
     int col;                            /* the chosen row's cell, MENU_COL_* */
     int asking;                         /* the row whose cell `col` waits for its key or button; -1 none */
-    int quit_asked;                     /* QUIT chosen once: it reads REALLY QUIT */
+    int quit_asked;                     /* QUIT chosen once: it reads REALLY? */
     int full_offered, full_on;          /* FULL SCREEN shown, and whether on */
-    int crt;                            /* FILTER: 1 CATHODE RAY, 0 OFF */
+    int filter;                         /* FILTER_* (system/screen_mode.h) */
+    int too_slow;                       /* a box over the rest says that the beam scan needs a faster display */
     int rows;                           /* the rows listed */
     int keys;                           /* 1: each row shows its key and its controller button; 0: the button alone */
     char hint[48];                      /* the choose and resume hint in the names of the device in use */
@@ -42,13 +45,16 @@ typedef struct {
 /* Where the panel lies in a window's safe area (l, t, w, h in window pixels): its window pixels a game pixel (a whole
    number from 1 up, below 1 when the area is smaller than the panel), the image pixels a game pixel to draw it at, and
    its top left. */
-void menu_art_layout(float l, float t, float w, float h, float *scale, int *d, float *ox, float *oy);
+void menu_art_layout_of(int panel_w, int panel_h, float l, float t, float w, float h, float *scale, int *d, float *ox, float *oy);
+void menu_art_layout(float l, float t, float w, float h, float *scale, int *d, float *ox, float *oy);   /* of MENU_W x MENU_H */
 
 void menu_art_start(void);              /* reads the font and the palettes from the cartridge, once */
 
-/* an image of MENU_W * d by MENU_H * d pixels, 0xAARRGGBB straight alpha */
-void menu_art_static(uint32_t *px, int d);                  /* the frame, the title and the rules: never change */
-void menu_art_dynamic(uint32_t *px, int d, const MenuView *v);   /* the list, the hint, the items and the hand */
+/* the pause menu: an image of PAUSE_W(keys) * d by PAUSE_H * d pixels, 0xAARRGGBB straight alpha */
+void menu_art_static(uint32_t *px, int d, int keys);        /* the frames, the title and the headings: never change */
+void menu_art_dynamic(uint32_t *px, int d, const MenuView *v);   /* the lists, the hand, the line at the foot and the hint */
+/* how far down an item is, for going to the nearest one across */
+int menu_art_item_y(int item, int full_offered);
 
 /* the item at game pixel (x, y) in the panel, -1 none; on a row, *col is the cell it is over (the nearer one, off both) */
 int menu_art_item_at(float x, float y, int rows, int keys, int full_offered, int *col);

@@ -6,7 +6,7 @@ drawn in the pause menu's own manner, holding a full snapshot of the exact momen
 
 PLAN.md decision 4 ("progress is passwords") is amended by this direction, which is recorded there as his, quoted.
 
-## 1. Screen (game pixels; the panel is the pause menu's 352 x 282, laid out by `menu_art_layout`)
+## 1. Screen (game pixels; the panel is 352 x 282, laid out by `menu_art_layout`)
 
 - Title line (2x text, pink) "SAVE GAME" (from the pause menu) or "SAVED GAMES" (from the title); page line "PAGE 1 / 4".
 - 2 rows of 3 cells. A cell is a **96 x 72** picture (the crop, 1 game pixel to 1 panel pixel, so the panel's own scale

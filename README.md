@@ -67,8 +67,8 @@ the Mac. Deleting that folder deletes them.
   the title. ([SAVES.md](docs/aladdin/native/SAVES.md))
 - **Level select.** All 19 levels with their pictures; the ones you have beaten can be started.
   ([LEVELSELECT.md](docs/aladdin/native/LEVELSELECT.md))
-- **A Cathode Ray filter**, if you want one: nativeshvc's simulated television, switched on from the pause menu and
-  remembered. ([PAUSE.md](docs/aladdin/native/PAUSE.md))
+- **Cathode, a CRT filter**, if you want one: nativeshvc's simulated television, switched on from the pause menu and
+  remembered. On a display at 120 Hz or more it can also scan like a real tube's beam, for sharper motion. ([PAUSE.md](docs/aladdin/native/PAUSE.md))
 - **A pause menu** in the game's own lettering: controller and key remapping, save and load, full screen, filter, quit. Menus
   read their own keys and buttons, and their hints name your real keys or your controller's own buttons.
   ([PAUSE.md](docs/aladdin/native/PAUSE.md))

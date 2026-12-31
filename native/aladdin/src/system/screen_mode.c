@@ -4,7 +4,7 @@
  * the game starts as the player last left it. Where the window cannot switch there is nothing to do and the menu offers
  * no FULL SCREEN.
  *
- * The filter is the engine's own (nshvc_display_filter): the whole picture, menus too, drawn on a simulated television. Off,
+ * The filter is the engine's own (nshvc_picture_shader_set): the whole picture, menus too, drawn on a simulated television. Off,
  * the engine draws exactly as it does without one.
  */
 #include "nshvc/nshvc.h"
@@ -25,18 +25,32 @@ void screen_mode_set(int on)
     settings_full_screen_set(on);
 }
 
-int screen_filter_crt(void) { return settings_crt(); }
-
-void screen_filter_crt_set(int on)
+static void show_filter(void)
 {
-    nshvc_display_filter(on ? NSHVC_FILTER_CRT : NSHVC_FILTER_NONE);
-    settings_crt_set(on);
+    nshvc_picture_shader_set(settings_filter() == FILTER_OFF ? NSHVC_SHADER_NONE : NSHVC_SHADER_CATHODE);
+    nshvc_cathode_beam_scan(settings_filter() == FILTER_BEAM_SCAN);
+}
+
+int screen_filter(void)
+{
+    return settings_filter() == FILTER_BEAM_SCAN && !nshvc_cathode_beam_offered() ? FILTER_CATHODE : settings_filter();
+}
+
+int screen_filter_next(void)
+{
+    static int refused;                 /* Cathode stands since the beam scan was asked for: off comes after it */
+    int now = screen_filter(), wants_beam = now == FILTER_CATHODE && !refused;
+
+    refused = wants_beam && !nshvc_cathode_beam_offered();
+    settings_filter_set(now == FILTER_OFF || refused ? FILTER_CATHODE : wants_beam ? FILTER_BEAM_SCAN : FILTER_OFF);
+    show_filter();
+    return !refused;
 }
 
 void screen_mode_start(void)
 {
     started = 1;
-    nshvc_display_filter(settings_crt() ? NSHVC_FILTER_CRT : NSHVC_FILTER_NONE);
+    show_filter();
     if (screen_mode_can_switch() && screen_mode_full() != settings_full_screen())
         nshvc_full_screen(settings_full_screen());
 }

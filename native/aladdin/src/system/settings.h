@@ -9,8 +9,8 @@
 void settings_load(void);               /* in init: the saved bindings put on the controls, the saved window choice and filter read */
 int settings_full_screen(void);         /* 1 full screen (until the player chooses a window), 0 a window */
 void settings_full_screen_set(int on);  /* and saved */
-int settings_crt(void);                 /* 1 the Cathode Ray filter, 0 off (until the player chooses it) */
-void settings_crt_set(int on);          /* and saved */
+int settings_filter(void);              /* FILTER_* (screen_mode.h): off until the player chooses another */
+void settings_filter_set(int filter);   /* and saved */
 void settings_save(void);               /* the choices and the controls as they are now */
 
 #endif
