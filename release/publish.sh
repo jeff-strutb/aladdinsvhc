@@ -51,10 +51,12 @@ cat > "$NOTES" <<EOF
 **The download is the finished game; there is no Builder any more.** The first time you start it, it asks for your own ROM of the cartridge, checks it by MD5 and makes the game's data from it in a moment. **The ROM is asked for once**: after that you can archive or remove it, and new versions do not ask for it again. The game's data is copyrighted, so it is not included.
 
 ### New in $VERSION
-- **The game takes a lot less of the graphics chip**, with the Cathode Ray filter on or off.
-- **The Cathode Ray filter on displays of 120 Hz or more** draws the picture from the top down as a television's beam does, which keeps motion sharper, and it no longer flashes when a picture comes late. The game checks as it starts whether your computer can do it. To choose for yourself, change \`beam=auto\` to \`on\` or \`off\` in \`settings.txt\`, in the folder with your saves.
+- **Beam Scan is your choice.** The filter now goes through Off, Cathode and Cathode (Beam Scan) in the pause menu. Beam Scan draws the picture from the top down as a television's beam does, which keeps motion sharper, but it flickers on some displays. So the picture is steady unless you pick it, and the filter stays on or off as you had it. Beam Scan needs a display at 120 Hz or more, and the game tells you if yours isn't. Two causes of its flicker on MacBook Pros are fixed too. I haven't seen it on a real 120 Hz display yet, so please say in an [issue](https://github.com/jeff-strutb/aladdinsvhc/issues) how it looks.
+- **A tidier pause menu:** the list is at the left, the controls are at the right, and along the foot it says how each setting stands.
+- **Intel graphics:** Sprites that were cut off, missing or flickering on some Intel graphics should be whole again ([#9](https://github.com/jeff-strutb/aladdinsvhc/issues/9)). I don't have one here to try it on.
+- \`settings.txt\`, in the folder with your saves, does nothing any more. You can delete it.
 
-New in 1.11: the filter is faster, and its light holds steady on displays faster than 60 Hz. New in 1.10: the filter blends dithered shading all the way, to its edges and where it is narrow. New in 1.09: with the filter on, the game no longer stops on Linux with an NVIDIA card.
+New in 1.12: the game takes a lot less of the graphics chip, with the filter on or off. New in 1.11: the filter is faster, and its light holds steady on displays faster than 60 Hz. New in 1.10: the filter blends dithered shading all the way, to its edges and where it is narrow. New in 1.09: with the filter on, the game no longer stops on Linux with an NVIDIA card.
 
 **1.07 and 1.08 have been taken down.** In both, turning the Cathode Ray filter on could stop the game on Linux with an NVIDIA card, and in 1.07 also on Windows with Direct3D 11. If you have either one, please update: your saves and settings stay, and it does not ask for the ROM again.
 
